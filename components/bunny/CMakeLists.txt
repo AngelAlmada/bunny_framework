@@ -34,9 +34,9 @@ idf_component_register(
         # Registry
         "registry/registry.cpp"
         # Runtime, protocol, network
-        "runtime/runtime.c"
         "runtime/dispatcher.cpp"
         "protocol/protocol.cpp"
+
         "protocol/dedup_cache.cpp"
         "protocol/bcp_envelope.cpp"
         "protocol/type_converter.cpp"

@@ -1,11 +1,19 @@
 #include "bunny.h"
 
 /**
- * Temperature Sensor — Ejemplo en Modo Rápido (BUNNY_READ)
+ * Temperature Sensor — Lectura de sensor analógico de temperatura
  *
- * Función C++ directa: Retorna el valor numérico en 1 sola línea.
+ * Declaración tipada y estructurada de la capacidad de sensor con metadatos.
  */
 
-BUNNY_READ(temperature) {
-    return analog_read_mapped(34, -10.0, 60.0);
+BUNNY_SENSOR(temperature_sensor) {
+    Bunny.sensor("temperature")
+         .description("Lectura de temperatura ambiente en grados Celsius")
+         .returns(NUMBER)
+         .tag("environment")
+         .tag("sensor")
+         .build([]() -> double {
+             return analog_read_mapped(34, -10.0, 60.0);
+         });
 }
+

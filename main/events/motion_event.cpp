@@ -1,25 +1,23 @@
 #include "bunny.h"
 
 /**
- * Motion Event — example capability module.
+ * Motion Event — Sensor PIR de detección de movimiento
  *
- * Declares an event that fires when the PIR sensor detects movement.
- * Triggering is done via Bunny.emit("motion_detected") from your ISR/task.
- *
- * The optional on_emit hook here blinks an indicator LED — hardware only.
+ * Declaración tipada y estructurada de la capacidad de evento con metadatos.
  */
 
-static void blink_indicator_hw() {
-    // TODO: gpio_set_level(LED_PIN, 1); vTaskDelay(50ms); gpio_set_level(LED_PIN, 0);
+BUNNY_EVENT(motion_event) {
+    Bunny.event("motion_detected")
+         .description("Disparado cuando el sensor PIR detecta movimiento")
+         .tag("security")
+         .tag("sensor")
+         .build();
 }
 
-BUNNY_EVENT(motion_detected) {
-    Bunny.event("motion_detected")
-         .description("Triggered when the PIR sensor detects movement")
-         .tag("sensor")
-         .tag("security")
-         .build([]() {
-             blink_indicator_hw();
-         });
+void init_motion_sensor() {
+    // Pin 4 con interrupción en flanco de bajada y 50ms de filtro anti-rebote
+    attach_interrupt(4, FALLING, []() {
+        Bunny.emit("motion_detected");
+    }, 50);
 }
 

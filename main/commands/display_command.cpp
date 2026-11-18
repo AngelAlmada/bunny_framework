@@ -1,42 +1,29 @@
 #include "bunny.h"
 #include "display.h"
 
-/**
- * Display Commands — Control display actions
- * 
- * Registers all display command capabilities:
- *  - fillScreen(color)
- *  - drawText(text, x, y)
- *  - setBrightness(level)
- *  - clearScreen()
- */
-
 BUNNY_COMMAND(display_commands) {
-    Bunny.command("fillScreen")
-        .description("Fill entire screen with solid color")
-        .param("color", STRING, "Color: black, white, red, green, blue, yellow, cyan, magenta")
-        .execute(bunny::display::cmd_fill_screen);
+    Bunny.bind({
+        .name        = "fillScreen",
+        .action      = bunny::display::cmd_fill_screen,
+        .description = "Llena toda la pantalla con un color solido (black, white, red, blue, green...)",
+        .params      = { { STRING, "color", "Color de relleno (black, white, red, blue, green...)" } },
+        .affects     = { "lastText" },
+        .tags        = { "display" },
+        .returns     = VOID
+    });
 
-    Bunny.command("drawText")
-        .description("Draw text at specified position on screen")
-        .param("text", STRING, "Text to display (max 127 characters)")
-        .param("x", NUMBER, "X coordinate in pixels (0-239)")
-        .param("y", NUMBER, "Y coordinate in pixels (0-319)")
-        .execute(bunny::display::cmd_draw_text);
-
-    Bunny.command("printText")
-        .description("Print formatted text with automatic word wrapping and safety limits")
-        .param("text", STRING, "Text to print (max 300 characters)")
-        .param("size", NUMBER, "Font size: 1 to 5 (default 2)")
-        .param("clear", NUMBER, "1 to clear screen first (default), 0 to overwrite")
-        .execute(bunny::display::cmd_print_text);
-
-    Bunny.command("setBrightness")
-        .description("Set backlight brightness level")
-        .param("level", NUMBER, "Brightness: 0 (off) to 255 (full)")
-        .execute(bunny::display::cmd_set_brightness);
-
-    Bunny.command("clearScreen")
-        .description("Clear screen to black")
-        .execute(bunny::display::cmd_clear_screen);
+    Bunny.bind({
+        .name        = "drawText",
+        .action      = bunny::display::cmd_draw_text,
+        .description = "Dibuja texto en coordenadas exactas de pixeles (text, x, y)",
+        .params      = { 
+            { STRING, "text", "Texto a dibujar" }, 
+            { NUMBER, "x",    "Coordenada X (0-239)" }, 
+            { NUMBER, "y",    "Coordenada Y (0-319)" } 
+        },
+        .affects     = { "lastText" },
+        .tags        = { "display" },
+        .returns     = VOID
+    });
 }
+

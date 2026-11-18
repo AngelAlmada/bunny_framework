@@ -1,15 +1,32 @@
 {
     "configurations": [
         {
-            "name": "Linux",
+            "name": "ESP-IDF ESP32",
+            "compileCommands": "${workspaceFolder}/build/compile_commands.json",
             "includePath": [
-                "${workspaceFolder}/**"
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/components/**",
+                "${workspaceFolder}/components/bunny/include",
+                "${workspaceFolder}/components/display",
+                "${workspaceFolder}/main/**",
+                "C:/esp/v6.0.1/esp-idf/components/**"
             ],
-            "defines": [],
-            "compilerPath": "/usr/bin/gcc",
+            "defines": [
+                "ESP_PLATFORM=1",
+                "IDF_VER=\"v6.0.1\""
+            ],
+            "compilerPath": "C:/Users/angel/.espressif/tools/xtensa-esp-elf/esp-15.2.0_20251204/xtensa-esp-elf/bin/xtensa-esp32-elf-gcc.exe",
             "cStandard": "c17",
-            "cppStandard": "gnu++17",
-            "intelliSenseMode": "linux-gcc-x64"
+            "cppStandard": "gnu++23",
+            "intelliSenseMode": "windows-gcc-x64",
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/**",
+                    "${workspaceFolder}/components/**",
+                    "C:/esp/v6.0.1/esp-idf/components/**"
+                ],
+                "limitSymbolsToIncludedHeaders": false
+            }
         }
     ],
     "version": 4

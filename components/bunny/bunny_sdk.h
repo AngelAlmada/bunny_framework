@@ -72,8 +72,152 @@ public:
     /** Read the current value of a named sensor. */
     double read(const char* sensor_name);
 
+    // ── Direct Driver Binding con Metadatos para LLMs ───────────────────────
+    void bind(const char* name, void(*fn)(const Params&), const char* desc = nullptr) {
+        auto b = command(name);
+        if (desc) b.description(desc);
+        b.execute(fn);
+    }
+
+    void bind(const char* name, void(*fn)(), const char* desc = nullptr) {
+        auto b = command(name);
+        if (desc) b.description(desc);
+        b.execute(fn);
+    }
+
+    void bind(const char* name, void(*fn)(const char*), const char* desc = nullptr) {
+        auto b = command(name);
+        if (desc) b.description(desc);
+        b.param("param", Type::STRING).execute([fn](const Params& p) {
+            fn(p.get_first_string());
+        });
+    }
+
+    void bind(const char* name, void(*fn)(int), const char* desc = nullptr) {
+        auto b = command(name);
+        if (desc) b.description(desc);
+        b.param("value", Type::NUMBER).execute([fn](const Params& p) {
+            fn((int)p.get_first_number());
+        });
+    }
+
+    // ── Tipado con Designated Initializers ({ .name = ..., .action = ..., .description = ..., .params = { ... }, .affects = { ... }, .tags = { ... }, .returns = ... })
+    struct ParamItem {
+        Type type{Type::STRING};
+        const char* name{nullptr};
+        const char* description{nullptr};
+        bool required{true};
+
+        ParamItem() = default;
+        ParamItem(Type t, const char* n, const char* desc = nullptr, bool req = true)
+            : type(t), name(n), description(desc), required(req) {}
+        ParamItem(const char* n, Type t, const char* desc = nullptr, bool req = true)
+            : type(t), name(n), description(desc), required(req) {}
+    };
+
+    struct BindParamsDef {
+        const char* name{nullptr};
+        void(*action)(const Params&){nullptr};
+        const char* description{nullptr};
+        std::initializer_list<ParamItem> params{};
+        std::initializer_list<const char*> affects{};
+        std::initializer_list<const char*> tags{};
+        Type returns{Type::VOID};
+    };
+    void bind(const BindParamsDef& def) {
+        auto b = command(def.name);
+        if (def.description) b.description(def.description);
+        for (const auto& a : def.affects) b.affects(a);
+        for (const auto& t : def.tags) b.tag(t);
+        b.returns(def.returns);
+        for (const auto& p : def.params) {
+            b.param(p.name, p.type, p.description, p.required);
+        }
+        b.execute(def.action);
+    }
+
+    struct BindVoidDef {
+        const char* name{nullptr};
+        void(*action)(){nullptr};
+        const char* description{nullptr};
+        std::initializer_list<ParamItem> params{};
+        std::initializer_list<const char*> affects{};
+        std::initializer_list<const char*> tags{};
+        Type returns{Type::VOID};
+    };
+    void bind(const BindVoidDef& def) {
+        auto b = command(def.name);
+        if (def.description) b.description(def.description);
+        for (const auto& a : def.affects) b.affects(a);
+        for (const auto& t : def.tags) b.tag(t);
+        b.returns(def.returns);
+        for (const auto& p : def.params) {
+            b.param(p.name, p.type, p.description, p.required);
+        }
+        b.execute(def.action);
+    }
+
+    struct BindStringDef {
+        const char* name{nullptr};
+        void(*action)(const char*){nullptr};
+        const char* description{nullptr};
+        std::initializer_list<ParamItem> params{};
+        std::initializer_list<const char*> affects{};
+        std::initializer_list<const char*> tags{};
+        Type returns{Type::VOID};
+    };
+    void bind(const BindStringDef& def) {
+        auto b = command(def.name);
+        if (def.description) b.description(def.description);
+        for (const auto& a : def.affects) b.affects(a);
+        for (const auto& t : def.tags) b.tag(t);
+        b.returns(def.returns);
+        
+        const char* p_name = "param";
+        for (const auto& p : def.params) {
+            b.param(p.name, p.type, p.description, p.required);
+            if (p.name) p_name = p.name;
+        }
+        auto fn = def.action;
+        b.execute([fn, p_name](const Params& p) {
+            if (fn) fn(p.has(p_name) ? p.get_string(p_name) : p.get_first_string());
+        });
+    }
+
+    struct BindIntDef {
+        const char* name{nullptr};
+        void(*action)(int){nullptr};
+        const char* description{nullptr};
+        std::initializer_list<ParamItem> params{};
+        std::initializer_list<const char*> affects{};
+        std::initializer_list<const char*> tags{};
+        Type returns{Type::VOID};
+    };
+    void bind(const BindIntDef& def) {
+        auto b = command(def.name);
+        if (def.description) b.description(def.description);
+        for (const auto& a : def.affects) b.affects(a);
+        for (const auto& t : def.tags) b.tag(t);
+        b.returns(def.returns);
+
+        const char* p_name = "value";
+        for (const auto& p : def.params) {
+            b.param(p.name, p.type, p.description, p.required);
+            if (p.name) p_name = p.name;
+        }
+        auto fn = def.action;
+        b.execute([fn, p_name](const Params& p) {
+            if (fn) fn(p.has(p_name) ? (int)p.get_number(p_name) : (int)p.get_first_number());
+        });
+    }
+
+
+
+
     // ── Registry access ──────────────────────────────────────────────────────
     Registry& registry() { return Registry::instance(); }
+
+
 
 private:
     BunnySDK() = default;
@@ -159,9 +303,13 @@ namespace internal {
         }
     };
 
+
 } // namespace internal
 
 } // namespace bunny
+
+
+
 
 /**
  * Global `Bunny` reference — the primary entry point for the SDK.
@@ -227,9 +375,23 @@ extern bunny::BunnySDK& Bunny;
     } \
     static const ::bunny::internal::AutoRegistrar _bunny_auto_trig_##name(_bunny_trig_init_##name);
 
+/**
+ * BUNNY_BIND: Vincula y expone directamente una función del driver en 1 sola línea.
+ *
+ * Ejemplo:
+ *   BUNNY_BIND(fillScreen, bunny::display::cmd_fill_screen);
+ *   BUNNY_BIND(clearScreen, bunny::display::cmd_clear_screen);
+ */
+#define BUNNY_BIND(name, fn) \
+    static void _bunny_bind_init_##name() { \
+        ::bunny::internal::ActionInvoker<decltype(&(fn))>::register_cmd(#name, &(fn)); \
+    } \
+    static const ::bunny::internal::AutoRegistrar _bunny_auto_bind_##name(_bunny_bind_init_##name);
+
 // ═════════════════════════════════════════════════════════════════════════════
 // 🌟 2. MODO FLUENT (Para metadatos ricos, tags, descripción y validaciones)
 // ═════════════════════════════════════════════════════════════════════════════
+
 
 #define BUNNY_COMMAND(name) \
     static void _bunny_init_cmd_##name(); \

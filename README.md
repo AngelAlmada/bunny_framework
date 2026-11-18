@@ -226,10 +226,26 @@ BUNNY_ACTION(setDimmer, int level) {
 
 // Evento rápido de 1 línea:
 BUNNY_TRIGGER(motionDetected);
+
+// Vinculación directa al driver (1 línea por comando):
+BUNNY_BIND(fillScreen, bunny::display::cmd_fill_screen);
 ```
 
-### 🌟 2. Modo Fluent (Metadatos Ricos y Documentación Semántica)
+### 📦 2. Interfaces y DTOs (`main/types/`)
+Para comandos con múltiples argumentos, puedes definir structs desacopladas como en la web:
+
+```cpp
+#include "bunny.h"
+#include "types/display_types.h"
+
+BUNNY_ACTION(drawText, DrawTextPayload p) {
+    bunny::display::draw_text(p.text, p.x, p.y);
+}
+```
+
+### 🌟 3. Modo Fluent (Metadatos Ricos y Documentación Semántica)
 Ideal cuando necesitas enriquecer el contrato con descripciones, tags semánticos para LLMs, validaciones y ejemplos JSON:
+
 
 ```cpp
 #include "bunny.h"

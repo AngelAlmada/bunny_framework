@@ -1,15 +1,31 @@
+
 #include "bunny.h"
 #include <cstring>
 
 /**
- * Fan Command — Ejemplo en Modo Rápido (BUNNY_ACTION)
+ * Fan Command — Control del relé del ventilador
  *
- * Directamente tipado en la función: Cero lambdas, cero extracción manual de params.
+ * Vinculación directa y tipada con Designated Initializers y contrato normalizado.
  */
 
 static constexpr int FAN_PIN = 15;
 
-BUNNY_ACTION(setFanState, const char* state) {
+static void cmd_set_fan_state(const char* state) {
     pin_mode(FAN_PIN, OUTPUT, "fan_relay");
     digital_write(FAN_PIN, strcmp(state, "ON") == 0 ? HIGH : LOW);
 }
+
+BUNNY_COMMAND(fan_commands) {
+    Bunny.bind({
+        .name        = "setFanState",
+        .action      = cmd_set_fan_state,
+        .description = "Enciende o apaga el rele del ventilador (ON / OFF)",
+        .params      = { { STRING, "state", "Estado deseado del ventilador (ON / OFF)" } },
+        .affects     = { "fanState" },
+        .tags        = { "actuator", "relay" },
+        .returns     = VOID
+    });
+}
+
+
+

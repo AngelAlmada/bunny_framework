@@ -10,17 +10,108 @@ Términos clave: [GLOSARIO.md](GLOSARIO.md)
 
 ## Índice
 
-1. [Sistema de Tipos](#sistema-de-tipos)
-2. [Metadata Semántica](#metadata-semántica)
-3. [Contratos Base de Capacidades](#contratos-base-de-capacidades)
-4. [Fluent Builder API](#fluent-builder-api)
-5. [Registro Central (Registry)](#registro-central-registry)
-6. [Crear un Módulo de Capacidades](#crear-un-módulo-de-capacidades)
-7. [Serialización JSON](#serialización-json)
-8. [Protocolo de Comunicación](#protocolo-de-comunicación)
-9. [Ejemplos Completos](#ejemplos-completos)
-10. [Patrones y Anti-patrones](#patrones-y-anti-patrones)
-11. [Glosario de términos](#glosario-de-términos)
+1. [Paradigma de Desarrollo: Modo Directo vs Fluent](#paradigma-de-desarrollo-modo-directo-vs-fluent)
+2. [Interfaces y DTOs en `main/types/`](#interfaces-y-dtos-en-maintypes)
+3. [Vinculación Directa de Drivers con `BUNNY_BIND`](#vinculación-directa-de-drivers-con-bunny_bind)
+4. [Sistema de Tipos](#sistema-de-tipos)
+5. [Metadata Semántica](#metadata-semántica)
+6. [Contratos Base de Capacidades](#contratos-base-de-capacidades)
+7. [Fluent Builder API](#fluent-builder-api)
+8. [Registro Central (Registry)](#registro-central-registry)
+9. [Crear un Módulo de Capacidades](#crear-un-módulo-de-capacidades)
+10. [Serialización JSON](#serialización-json)
+11. [Protocolo de Comunicación](#protocolo-de-comunicación)
+12. [Ejemplos Completos](#ejemplos-completos)
+13. [Patrones y Anti-patrones](#patrones-y-anti-patrones)
+14. [Glosario de términos](#glosario-de-términos)
+
+---
+
+## Paradigma de Desarrollo: Modo Directo vs Fluent
+
+Bunny Framework ofrece **dos niveles de abstracción**:
+
+### 🚀 1. Modo Directo (Recomendado para la Mayoría de Módulos)
+Elimina por completo las lambdas `[]` y la extracción manual de parámetros.
+
+```cpp
+#include "bunny.h"
+
+// Sensor de 1 línea:
+BUNNY_READ(temperature) {
+    return analog_read_mapped(34, -10.0, 60.0);
+}
+
+// Acción directa con parámetro tipado:
+BUNNY_ACTION(setFanState, const char* state) {
+    pin_mode(15, OUTPUT);
+    digital_write(15, strcmp(state, "ON") == 0 ? HIGH : LOW);
+}
+
+// Evento rápido:
+BUNNY_TRIGGER(motionDetected);
+```
+
+---
+
+## Interfaces y DTOs en `main/types/`
+
+Inspirado en el desarrollo web moderno (TypeScript / OpenAPI), las estructuras de datos complejas se definen como DTOs en `main/types/`:
+
+```cpp
+// main/types/display_types.h
+#pragma once
+
+struct DrawTextPayload {
+    const char* text;
+    int x;
+    int y;
+};
+```
+
+Y se consumen directamente en los comandos:
+
+```cpp
+// main/commands/display_command.cpp
+#include "bunny.h"
+#include "types/display_types.h"
+
+BUNNY_ACTION(drawText, DrawTextPayload p) {
+    bunny::display::draw_text(p.text, p.x, p.y);
+}
+```
+
+---
+
+## Vinculación Directa de Drivers con `BUNNY_BIND`
+
+Si la funcionalidad ya existe en un driver de hardware ([components/display](file:///c:/proyects/bunny_framework/components/display)), no es necesario crear funciones intermedias:
+
+```cpp
+// main/commands/display_command.cpp
+#include "bunny.h"
+#include "display.h"
+
+BUNNY_BIND(fillScreen,    bunny::display::cmd_fill_screen);
+BUNNY_BIND(drawText,      bunny::display::cmd_draw_text);
+BUNNY_BIND(printText,     bunny::display::cmd_print_text);
+BUNNY_BIND(setBrightness, bunny::display::cmd_set_brightness);
+BUNNY_BIND(clearScreen,   bunny::display::cmd_clear_screen);
+```
+
+### 💡 Anotaciones Doxygen para Autocompletado del IDE
+Al documentar tus drivers con Doxygen en sus headers `.h`, el IDE sugiere automáticamente el modo directo al programar:
+
+```cpp
+/**
+ * @brief Dibuja texto en una posición específica.
+ * @note ✨ Compatible directo: BUNNY_BIND(drawText, bunny::display::cmd_draw_text);
+ */
+void cmd_draw_text(const Params& params);
+```
+
+---
+
 
 ---
 
