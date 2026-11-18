@@ -90,10 +90,6 @@ Formato de cada ticket:
 
 ### S01-01 — Sacar credenciales WiFi del repositorio
 
-> **Estado actual:** `EN_REVISION` (2026-11-18)  
-> Rama: `sprint01/S01-01-sacar-credenciales-wifi`  
-> Reporte: `doc/sprints/reportes/S01-01.md`
-
 **Contexto.** `config/device.json` está versionado en git e incluye SSID y contraseña reales. El remoto es `github.com/AngelAlmada/bunny_framework`. El archivo aparece en el historial desde el commit `166d208`. `components/bunny/CMakeLists.txt` lee ese archivo en tiempo de build con `file(READ ...)` y `string(JSON ...)`.
 
 **Objetivo.** Que ningún secreto quede en archivos versionados y que el proyecto siga compilando a partir de una plantilla.
