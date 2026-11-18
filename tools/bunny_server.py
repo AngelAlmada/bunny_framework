@@ -273,10 +273,12 @@ class BunnySession:
 class MockBunnyDevice:
     """Emula el firmware Bunny (network.c) para pruebas en host sin hardware."""
 
-    def __init__(self, host: str = "127.0.0.1", port: int = 8080, timeout_ms: int = 4000):
+    def __init__(self, host: str = "127.0.0.1", port: int = 8080, timeout_ms: int = 4000,
+                 auth_token: str | None = None):
         self.host = host
         self.port = port
         self.timeout_s = timeout_ms / 1000.0
+        self.auth_token = auth_token
         self.server = None
         self.active_ws = None
         self.last_activity = 0
@@ -301,6 +303,19 @@ class MockBunnyDevice:
                     msg = json.loads(raw)
                     mtype = msg.get("type")
                     if mtype == "handshake_init":
+                        # Validar auth_token si está configurado en el mock
+                        if self.auth_token:
+                            token_recv = msg.get("auth_token", "")
+                            if token_recv != self.auth_token:
+                                logger.info(f"[MockESP32] Auth failed: token mismatch o faltante")
+                                await websocket.send(json.dumps({
+                                    "type": "handshake_error",
+                                    "error_code": "AUTH_FAILED",
+                                    "message": "authentication token invalid or missing"
+                                }))
+                                await websocket.close(1008, "AUTH_FAILED")
+                                return
+
                         await websocket.send(json.dumps({
                             "type": "handshake_ack",
                             "status": "ok",
@@ -378,10 +393,10 @@ class MockBunnyDevice:
 # 4. SUITE DE PRUEBAS AUTOMATIZADA (PARA TICKET S01-02 Y SIGUIENTES)
 # ============================================================================
 
-async def run_test_suite(host: str, port: int, path: str = "/bunny") -> bool:
-    """Ejecuta los escenarios de verificación del Sprint 01 (S01-02)."""
+async def run_test_suite(host: str, port: int, path: str = "/bunny", auth_token: str | None = None) -> bool:
+    """Ejecuta los escenarios de verificación del Sprint 01 (S01-02 y S01-03)."""
     logger.info("=" * 70)
-    logger.info("BUNNY SERVER — SUITE DE PRUEBAS AUTOMÁTICA (SPRINT 01: S01-02)")
+    logger.info("BUNNY SERVER — SUITE DE PRUEBAS AUTOMÁTICA (SPRINT 01)")
     logger.info("=" * 70)
 
     results = []
@@ -390,7 +405,7 @@ async def run_test_suite(host: str, port: int, path: str = "/bunny") -> bool:
     # Test 1: Conexión, Handshake y Manifiesto
     # -------------------------------------------------------------
     logger.info("\n--- [TEST 1] Conexión BCP, Handshake y Manifiesto ---")
-    s1 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-01")
+    s1 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-01", auth_token=auth_token)
     t1_ok = False
     try:
         ok = await s1.connect()
@@ -469,7 +484,7 @@ async def run_test_suite(host: str, port: int, path: str = "/bunny") -> bool:
         await asyncio.sleep(1.0)  # Breve espera para que close_fn limpie el socket
 
         logger.info("Intentando reconectar con nuevo motor s3 sin reiniciar el dispositivo...")
-        s3 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-03")
+        s3 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-03", auth_token=auth_token)
         ok_conn = await s3.connect()
         assert ok_conn, "No se pudo reconectar tras desconexión abrupta"
         man3 = await s3.handshake()
@@ -487,7 +502,7 @@ async def run_test_suite(host: str, port: int, path: str = "/bunny") -> bool:
     logger.info("\n--- [TEST 6] Escenario A2: Watchdog por inactividad y recuperación ---")
     t6_ok = False
     try:
-        s4 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-04")
+        s4 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-04", auth_token=auth_token)
         assert await s4.connect(), "Fallo al conectar s4"
         await s4.handshake()
         logger.info("Dejando sesión inactiva sin heartbeat esperando disparo del watchdog...")
@@ -500,7 +515,7 @@ async def run_test_suite(host: str, port: int, path: str = "/bunny") -> bool:
 
         await asyncio.sleep(0.5)
         # Verificar que la sesión quedó liberada conectando s5
-        s5 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-05")
+        s5 = BunnySession(host=host, port=port, path=path, engine_id="engine-test-05", auth_token=auth_token)
         assert await s5.connect(), "Fallo al conectar s5 tras watchdog timeout"
         await s5.handshake()
         logger.info("✓ TEST 6 EXITOSO: Watchdog liberó la sesión y nuevo motor pudo conectar.")
@@ -642,17 +657,69 @@ async def async_main():
             await mock.stop()
         return
 
-    # Modo 2: Self-Test (Mock ESP32 + Suite de pruebas completa)
+    # Modo 2: Self-Test (Mock ESP32 + Suite de pruebas completa + Validación Auth S01-03)
     if args.self_test:
         logger.info("Iniciando Self-Test de Bunny Server con Mock ESP32 integrado...")
         mock = MockBunnyDevice(host="127.0.0.1", port=args.port, timeout_ms=3000)
         await mock.start()
         try:
             success = await run_test_suite(host="127.0.0.1", port=args.port, path="/bunny")
-            sys.exit(0 if success else 1)
+            if not success:
+                sys.exit(1)
         finally:
             await mock.stop()
-        return
+
+        # Validación específica de Autenticación por Token (Ticket S01-03)
+        logger.info("\n" + "=" * 70)
+        logger.info("PRUEBA ESPECÍFICA S01-03: AUTENTICACIÓN POR TOKEN EN HANDSHAKE")
+        logger.info("=" * 70)
+        mock_auth = MockBunnyDevice(host="127.0.0.1", port=args.port, timeout_ms=3000, auth_token="secreto_bcp_123")
+        await mock_auth.start()
+        auth_success = False
+        try:
+            # 1. Sin token cuando se requiere
+            logger.info("1. Probando conexión SIN token cuando el dispositivo lo exige...")
+            s_no_tok = BunnySession(host="127.0.0.1", port=args.port, engine_id="tok-test-01")
+            assert await s_no_tok.connect()
+            rejected_no_tok = False
+            try:
+                await s_no_tok.handshake()
+            except RuntimeError as e:
+                logger.info(f"✓ Rechazado correctamente: {e}")
+                rejected_no_tok = "AUTH_FAILED" in str(e)
+            await s_no_tok.close()
+            assert rejected_no_tok, "Falló: Debió rechazarse por falta de token"
+
+            # 2. Con token incorrecto
+            logger.info("2. Probando conexión con token INCORRECTO...")
+            s_bad_tok = BunnySession(host="127.0.0.1", port=args.port, engine_id="tok-test-02", auth_token="token_falso")
+            assert await s_bad_tok.connect()
+            rejected_bad_tok = False
+            try:
+                await s_bad_tok.handshake()
+            except RuntimeError as e:
+                logger.info(f"✓ Rechazado correctamente: {e}")
+                rejected_bad_tok = "AUTH_FAILED" in str(e)
+            await s_bad_tok.close()
+            assert rejected_bad_tok, "Falló: Debió rechazarse por token incorrecto"
+
+            # 3. Con token correcto
+            logger.info("3. Probando conexión con token CORRECTO...")
+            s_ok_tok = BunnySession(host="127.0.0.1", port=args.port, engine_id="tok-test-03", auth_token="secreto_bcp_123")
+            assert await s_ok_tok.connect()
+            man = await s_ok_tok.handshake()
+            assert man is not None
+            logger.info("✓ Aceptado correctamente con manifiesto recibido.")
+            await s_ok_tok.close()
+
+            logger.info("✓ TODAS LAS PRUEBAS DE AUTENTICACIÓN S01-03 APROBADAS.")
+            auth_success = True
+        except Exception as exc:
+            logger.error(f"✗ Falló prueba de autenticación: {exc}")
+        finally:
+            await mock_auth.stop()
+
+        sys.exit(0 if auth_success else 1)
 
     # Determinar host: o por argumento o por UDP Discovery
     target_host = args.host

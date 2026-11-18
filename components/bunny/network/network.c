@@ -173,6 +173,25 @@ static bool json_has_object_key(const char* json, const char* key)
     return (p && *p == '{');
 }
 
+static bool constant_time_compare(const char* a, const char* b)
+{
+    if (!a || !b) {
+        return false;
+    }
+    size_t len_a = strlen(a);
+    size_t len_b = strlen(b);
+    size_t max_len = len_a > len_b ? len_a : len_b;
+    unsigned char result = (unsigned char)(len_a ^ len_b);
+
+    for (size_t i = 0; i < max_len; i++) {
+        unsigned char char_a = (i < len_a) ? (unsigned char)a[i] : 0;
+        unsigned char char_b = (i < len_b) ? (unsigned char)b[i] : 0;
+        result |= (char_a ^ char_b);
+    }
+
+    return result == 0;
+}
+
 static esp_err_t ws_send_text(httpd_req_t* req, const char* text)
 {
     httpd_ws_frame_t frame = {
@@ -315,6 +334,20 @@ static esp_err_t ws_handle_app_handshake(httpd_req_t* req, const char* payload)
     }
 
     const bunny_config_t* cfg = bunny_config_get();
+    const char* configured_token = (cfg && cfg->security.auth_token) ? cfg->security.auth_token : "";
+
+    if (configured_token[0] == '\0') {
+        ESP_LOGW(TAG, "AUTH DISABLED: security.auth_token is empty");
+    } else {
+        char received_token[128] = {0};
+        bool has_token = json_extract_string(payload, "auth_token", received_token, sizeof(received_token));
+        if (!has_token || !constant_time_compare(received_token, configured_token)) {
+            ESP_LOGW(TAG, "Handshake auth failed: token mismatch or missing");
+            (void)ws_send_handshake_error(req, "AUTH_FAILED", "authentication token invalid or missing");
+            return ESP_FAIL;
+        }
+    }
+
     const char* device_id = (cfg && cfg->device.id) ? cfg->device.id : "unknown";
 
     char ack[256];
@@ -551,6 +584,7 @@ static esp_err_t ws_handler(httpd_req_t* req)
                     ret = ws_handle_app_handshake(req, (const char*)buf);
                     if (ret != ESP_OK) {
                         reset_active_session("app handshake rejected");
+                        httpd_sess_trigger_close(req->handle, client_fd);
                     }
                 } else {
                     ret = ws_handle_post_handshake_text(req, (const char*)buf);
