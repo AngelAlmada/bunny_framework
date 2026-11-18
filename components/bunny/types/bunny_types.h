@@ -38,3 +38,4 @@ static constexpr bunny::Type STRING  = bunny::Type::STRING;
 static constexpr bunny::Type BOOLEAN = bunny::Type::BOOLEAN;
 static constexpr bunny::Type OBJECT  = bunny::Type::OBJECT;
 static constexpr bunny::Type ARRAY   = bunny::Type::ARRAY;
+static constexpr bunny::Type VOID    = bunny::Type::VOID;

@@ -1,3 +1,15 @@
+# Check for user configuration file
+if(NOT EXISTS "${PROJECT_DIR}/config/device.json")
+    message(FATAL_ERROR
+        "\n====================================================================\n"
+        "ERROR: No se encontro el archivo de configuracion 'config/device.json'.\n"
+        "Copia 'config/device.example.json' a 'config/device.json' y configura\n"
+        "tus credenciales WiFi y parametros del dispositivo:\n\n"
+        "  cp config/device.example.json config/device.json\n"
+        "====================================================================\n"
+    )
+endif()
+
 # Read user config at build-time so firmware defaults match config/device.json.
 file(READ "${PROJECT_DIR}/config/device.json" BUNNY_DEVICE_JSON)
 string(JSON BUNNY_DEVICE_ID GET "${BUNNY_DEVICE_JSON}" device id)

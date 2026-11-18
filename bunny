@@ -594,11 +594,19 @@ def create_project(args: list[str]) -> int:
         content = content.replace("project(bunny_framework)", f"project({project_name})")
         cmake_file.write_text(content, encoding="utf-8")
 
+    # Initialize config/device.json from template if not present
+    config_example = target_dir / "config" / "device.example.json"
+    config_device = target_dir / "config" / "device.json"
+    if config_example.exists() and not config_device.exists():
+        shutil.copy2(config_example, config_device)
+        print("[bunny] ✓ Initialized config/device.json from template")
+
     print("\n" + "=" * 80)
     print(f"✓ Project '{project_name}' created successfully!")
     print("=" * 80)
     print("\nNext steps:")
     print(f"  cd {project_name}")
+    print("  Configure your WiFi in config/device.json")
     print("  bunny install")
     print("  bunny flash")
     print("\nHappy Coding!")

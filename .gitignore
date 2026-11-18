@@ -30,3 +30,7 @@ __pycache__/
 cli_builder/
 dist/
 *.spec
+
+# Device configuration (contains local credentials)
+config/device.json
+

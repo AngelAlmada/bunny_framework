@@ -9,8 +9,8 @@
   },
   "network": {
     "wifi": {
-      "ssid": "ANGELALMADA",
-      "password": "4*J9t416",
+      "ssid": "TU_RED_WIFI",
+      "password": "TU_CONTRASENA",
       "auth_type": "WPA2",
       "max_retries": 5,
       "timeout_ms": 10000
