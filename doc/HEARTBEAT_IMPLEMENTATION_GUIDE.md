@@ -153,7 +153,17 @@ heartbeat_watchdog_tick(device):
 
 ---
 
-## 8. Errores frecuentes y mitigación
+## 8. Comportamiento del ESP32 ante inactividad y frames PING
+
+El firmware implementa un watchdog de inactividad configurable (`webhook.session_timeout_ms`, default 15000 ms = 3× intervalo recomendado de 5 s):
+
+- **Watchdog de servidor:** Si el ESP32 no recibe ningún mensaje BCP ni frame de control en `session_timeout_ms`, cierra el socket TCP automáticamente (`httpd_sess_trigger_close`) y resetea la sesión (`s_active_client_fd = -1`), reanudando el discovery UDP.
+- **Desconexión abrupta TCP:** Si el motor pierde conexión abruptamente sin enviar frame CLOSE, el callback de transporte `close_fn` libera la sesión de forma inmediata, permitiendo que otro motor conecte sin reiniciar el ESP32.
+- **Soporte PING/PONG:** Los frames WebSocket `HTTPD_WS_TYPE_PING` (RFC 6455) son respondidos de inmediato con frames `HTTPD_WS_TYPE_PONG` reflejando el payload y refrescando el watchdog de actividad.
+
+---
+
+## 9. Errores frecuentes y mitigación
 
 ### Error: enviar heartbeat antes de handshake_ack
 
@@ -172,7 +182,7 @@ heartbeat_watchdog_tick(device):
 
 ---
 
-## 9. Interacción con la regla de un solo motor por ESP32
+## 10. Interacción con la regla de un solo motor por ESP32
 
 Si un heartbeat falla y el motor reconecta tarde, otro motor podría estar activo.
 
@@ -183,7 +193,7 @@ Comportamiento esperado:
 
 ---
 
-## 10. Checklist de conformidad
+## 11. Checklist de conformidad
 
 - Heartbeat iniciado solo tras `handshake_ack`.
 - Heartbeat detenido al cerrar socket.
@@ -194,7 +204,7 @@ Comportamiento esperado:
 
 ---
 
-## 11. Referencias
+## 12. Referencias
 
 - Handshake implementador: [HANDSHAKE_IMPLEMENTATION_GUIDE.md](HANDSHAKE_IMPLEMENTATION_GUIDE.md)
 - Sesión WebSocket del motor: [PROCESS_ENGINE_WEBSOCKET_GUIDE.md](PROCESS_ENGINE_WEBSOCKET_GUIDE.md)

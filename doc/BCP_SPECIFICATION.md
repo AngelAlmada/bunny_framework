@@ -667,7 +667,7 @@ Estado de implementacion: Parcial.
 
 - Heartbeat de log local cada 5 segundos: Implementado.
 - Heartbeat de protocolo JSON: Implementado en modo basico (`heartbeat`/`heartbeat_ping` con respuesta `heartbeat_ack`/`heartbeat_pong`).
-- Politica de timeout y reconexion en dispositivo: [PENDIENTE DE DEFINIR] (la politica principal vive en el motor).
+- Politica de timeout y reconexion en dispositivo: Implementado. Configurable via `webhook.session_timeout_ms` (default 15000 ms, 3x intervalo de heartbeat). El watchdog de inactividad de firmware cierra el socket y resetea la sesion para permitir reconexion y reanudar discovery UDP.
 
 Fuentes:
 
@@ -745,18 +745,18 @@ Respuesta normativa: `heartbeat_pong` (Implementado)
 
 ### 5.11 Timeouts
 
-- Intervalo heartbeat JSON: [PENDIENTE DE DEFINIR].
-- Timeout heartbeat JSON: [PENDIENTE DE DEFINIR].
+- Intervalo heartbeat JSON: sugerido 5000 ms (5 s) emitido por el motor.
+- Timeout de inactividad de sesion en firmware: configurable via `webhook.session_timeout_ms` (default 15000 ms). Si no se reciben mensajes ni frames (PING, TEXT) durante este lapso, el ESP32 cierra la sesion via `httpd_sess_trigger_close()` y reanuda anuncios UDP.
 - Heartbeat local de monitor ESP32: 5000 ms (solo log interno).
 
 ### 5.12 Reintentos
 
-- Reintentos por mensaje heartbeat: [PENDIENTE DE DEFINIR].
+- Reintentos por mensaje heartbeat: definidos por la politica de reconexion del motor (sugerido reintento inmediato tras timeout de respuesta).
 
 ### 5.13 Reconexion
 
 - Ante timeout, motor MUST pasar a `Reconnecting` y reabrir sesion.
-- El dispositivo MAY continuar discovery UDP si sesion no esta activa.
+- El dispositivo reanuda discovery UDP automaticamente en cuanto la sesion WebSocket queda inactiva o cerrada.
 
 ### 5.14 Seguridad
 
@@ -766,7 +766,7 @@ Respuesta normativa: `heartbeat_pong` (Implementado)
 
 - Health logging local: Implementado.
 - Heartbeat semantico BCP (modo basico): Implementado.
-- Timeout y politica formal de watchdog en firmware: [PENDIENTE DE DEFINIR].
+- Timeout y politica formal de watchdog en firmware: Implementado (watchdog periodico de 1000 ms basado en `esp_timer`; callback `close_fn` limpia estado ante desconexiones abruptas TCP; respuesta RFC 6455 a frames PING con PONG).
 
 #### JSON Schema: `heartbeat_ping` (normativo)
 
