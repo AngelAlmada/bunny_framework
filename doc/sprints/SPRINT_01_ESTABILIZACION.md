@@ -58,7 +58,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 
 | ID | Título | Prioridad | Depende de | Estado |
 |---|---|---|---|---|
-| S01-01 | Sacar credenciales WiFi del repositorio | Crítica | — | EN_REVISION |
+| S01-01 | Sacar credenciales WiFi del repositorio | Crítica | — | APROBADO |
 | S01-02 | Liberar la sesión WebSocket cuando el motor se cae | Crítica | S01-01 | PENDIENTE |
 | S01-03 | Autenticación por token en el handshake | Alta | S01-02 | PENDIENTE |
 | S01-04 | Implementar `setState` y corregir el ejemplo `fanState` | Alta | S01-02 | PENDIENTE |
