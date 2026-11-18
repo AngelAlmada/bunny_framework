@@ -449,6 +449,7 @@ Direccion: Motor -> ESP32
   "type": "handshake_init",
   "engine_id": "engine-main-01",
   "protocol_version": "0.1.0",
+  "auth_token": "secreto_compartido",
   "capabilities": {
     "supports_async": true,
     "supports_ack": true
@@ -465,11 +466,13 @@ Campos minimos exigidos por BCP:
 - `engine_id` MUST estar presente.
 - `protocol_version` MUST estar presente.
 - `capabilities` MUST estar presente.
+- `auth_token` MUST estar presente si el dispositivo tiene configurado un token no vacio en `security.auth_token`. Si el token en el dispositivo esta vacio (modo desarrollo), `auth_token` es opcional.
 
 ### 4.6 Restricciones por campo
 
 - `engine_id`: string no vacio.
-- `protocol_version`: string semver-like. [PENDIENTE DE DEFINIR VALIDACION EXACTA]
+- `protocol_version`: string semver-like (`0.1.0`).
+- `auth_token`: string secreto de autenticacion.
 - `capabilities`: objeto JSON.
 
 ### 4.7 Validaciones
@@ -482,7 +485,10 @@ Validaciones actuales en ESP32:
   - `engine_id` MUST ser string no vacio.
   - `protocol_version` MUST coincidir con la version soportada por firmware (`0.1.0`).
   - `capabilities` MUST existir y MUST ser objeto JSON.
+  - `auth_token`: Si `security.auth_token` en `device.json` no esta vacio, el servidor valida el token en tiempo constante (`constant_time_compare`). Si no coincide o falta, emite `handshake_error` con `AUTH_FAILED` y cierra la sesion. Si `security.auth_token` esta vacio, permite la conexion emitiendo `ESP_LOGW("AUTH DISABLED: security.auth_token is empty")`.
 - si hay un motor activo distinto, el servidor MUST rechazar una nueva conexion HTTP Upgrade con `409 Conflict`.
+
+> **Nota de seguridad sobre `ws://`**: El token de autenticacion viaja en texto plano sobre WebSocket estandar (`ws://`). Se requiere operar sobre una red WiFi segura (WPA2/WPA3). El soporte TLS/`wss://` queda reservado para futuras versiones.
 
 Validaciones requeridas:
 
@@ -524,14 +530,15 @@ Mensaje inmediato posterior esperado: `capabilities_manifest` (Implementado)
 
 Errores requeridos:
 
-- malformed json
-- missing fields
-- invalid capability
-- protocol mismatch
+- `malformed json`
+- `MISSING_FIELDS`
+- `INVALID_TYPE`
+- `PROTOCOL_MISMATCH`
+- `AUTH_FAILED` (token no coincide o no fue enviado cuando el dispositivo lo exige)
 
 Estado actual:
 
-- El servidor responde `handshake_error` en payload invalido o version no soportada.
+- El servidor responde `handshake_error` en payload invalido, version no soportada o fallo de autenticacion (`AUTH_FAILED`).
 - Si ya existe otro motor activo, el servidor rechaza el upgrade HTTP con `409 Conflict` y body JSON con `ENGINE_ALREADY_CONNECTED`.
 
 Mensaje normativo: `bcp_handshake_error` (Implementado)
@@ -539,8 +546,8 @@ Mensaje normativo: `bcp_handshake_error` (Implementado)
 ```json
 {
   "type": "handshake_error",
-  "error_code": "PROTOCOL_MISMATCH",
-  "message": "unsupported protocol_version"
+  "error_code": "AUTH_FAILED",
+  "message": "authentication token invalid or missing"
 }
 ```
 

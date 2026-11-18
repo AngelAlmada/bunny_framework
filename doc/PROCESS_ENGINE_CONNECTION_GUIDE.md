@@ -69,6 +69,22 @@ Ejemplo:
 
 Referencia de implementación del servidor: [components/bunny/network/network.c](../components/bunny/network/network.c)
 
+### Autenticación por Token (`auth_token`)
+Si el dispositivo Bunny tiene configurado un token en `security.auth_token` (`config/device.json`):
+1. El motor MUST enviar el campo `auth_token` dentro del payload de `handshake_init`:
+   ```json
+   {
+     "type": "handshake_init",
+     "engine_id": "mi-motor-01",
+     "protocol_version": "0.1.0",
+     "auth_token": "mi_token_secreto",
+     "capabilities": { "supported_kinds": ["command", "sensor", "event", "state"] }
+   }
+   ```
+2. Si el token falta o es incorrecto, el dispositivo responderá `handshake_error` con `error_code: "AUTH_FAILED"` y cerrará el socket.
+3. Si el dispositivo tiene el token vacío en configuración, aceptará la conexión emitiendo un warning en sus logs (`AUTH DISABLED: security.auth_token is empty`).
+4. **Nota de seguridad**: en `ws://` el token viaja sin cifrar en la red local. Se recomienda usar Wi-Fi corporativo/WPA2/WPA3.
+
 ### Reglas recomendadas de conexión en el motor
 
 1. Solo intentar WebSocket a dispositivos marcados como `available`.
