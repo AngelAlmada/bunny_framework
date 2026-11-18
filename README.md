@@ -90,7 +90,8 @@ bunny_framework/
 │       ├── config/
 │       └── utils/
 ├── config/
-│   └── device.json
+│   ├── device.example.json
+│   └── device.json (local, ignorado por git)
 ├── main/
 │   ├── bunny_framework.cpp
 │   ├── sensors/
@@ -122,7 +123,8 @@ Código del framework en sí (SDK + runtime base).
 ### `config/`
 Configuración declarativa editable por el usuario del dispositivo.
 
-- `device.json`: identidad del dispositivo, discovery UDP y webhook.
+- `device.example.json`: plantilla versionada con la estructura esperada y placeholders.
+- `device.json`: configuración local real (no versionada en git; contiene credenciales WiFi y parámetros locales).
 
 ### `main/`
 Punto de entrada del firmware y módulos de capacidades auto-registrados.
@@ -379,10 +381,19 @@ bunny flash
 
 ## Configuración del dispositivo
 
-Ver [config/device.json](config/device.json) para configurar:
+Antes de compilar o flashear por primera vez, copia la plantilla de configuración:
 
+```bash
+cp config/device.example.json config/device.json
+```
+
+*(En Windows CMD: `copy config\device.example.json config\device.json`; en PowerShell: `Copy-Item config/device.example.json config/device.json`)*
+
+Edita `config/device.json` para configurar:
+
+- **Red WiFi**: `ssid`, `password`, `auth_type`, `max_retries`, `timeout_ms`
 - **Identidad del dispositivo**: `id`, `name`, `description`, `version`
-- **Discovery UDP**: puerto y intervalo de broadcast
+- **Discovery UDP**: puerto e intervalo de broadcast
 - **Webhook**: puerto y path para conexión con motor de procesos
 
 ## Estado actual

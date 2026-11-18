@@ -223,9 +223,26 @@ Si necesitas remover bunny del PATH:
 | `setup-bunny-env.sh` | Linux/macOS | `bash setup-bunny-env.sh` |
 | `setup-bunny-env.py` | Universal (todas) | `python setup-bunny-env.py` |
 
+## Configuración Inicial del Dispositivo (`device.json`)
+
+Para proteger tus credenciales WiFi, el archivo `config/device.json` no está versionado en el repositorio. Antes de compilar o flashear el firmware, copia la plantilla `config/device.example.json`:
+
+```bash
+# En Linux/macOS
+cp config/device.example.json config/device.json
+
+# En Windows CMD
+copy config\device.example.json config\device.json
+
+# En Windows PowerShell
+Copy-Item config/device.example.json config/device.json
+```
+
+Luego abre `config/device.json` y configura tu SSID, contraseña WiFi y parámetros del dispositivo.
+
 ## Próximos Pasos
 
-Después de hacer setup, puedes:
+Después de hacer setup y configurar `config/device.json`, puedes:
 - Usar `bunny flash` desde cualquier ubicación
 - Usar `bunny flash clean` para limpiar y rebuildar
 - Usar `bunny --help` para ver todas las opciones
