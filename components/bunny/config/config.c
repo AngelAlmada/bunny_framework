@@ -96,8 +96,7 @@ static bunny_config_t s_config = {
     },
 };
 
-#if 0
-/* Buffers estáticos para almacenar strings del JSON (reservados para parseo SPIFFS futuro) */
+/* Buffers estáticos para almacenar strings del JSON */
 static char s_wifi_ssid[32];
 static char s_wifi_password[64];
 static char s_wifi_auth_type[16];
@@ -107,7 +106,6 @@ static char s_device_description[256];
 static char s_device_type[16];
 static char s_device_version[16];
 static char s_webhook_path[64];
-#endif
 
 void bunny_config_load(void)
 {

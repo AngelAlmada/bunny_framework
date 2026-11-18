@@ -56,6 +56,7 @@ static void mark_activity(void)
 
 static void ws_session_close_fn(httpd_handle_t hd, int sockfd)
 {
+    bool was_active = false;
     portENTER_CRITICAL(&s_session_mux);
     if (sockfd == s_active_client_fd) {
         s_ws_connected = false;
@@ -63,9 +64,13 @@ static void ws_session_close_fn(httpd_handle_t hd, int sockfd)
         s_active_client_fd = -1;
         s_active_engine_id[0] = '\0';
         s_last_activity_time = 0;
-        ESP_LOGW(TAG, "Active WebSocket session closed via close_fn (sockfd=%d)", sockfd);
+        was_active = true;
     }
     portEXIT_CRITICAL(&s_session_mux);
+
+    if (was_active) {
+        ESP_LOGW(TAG, "Active WebSocket session closed via close_fn (sockfd=%d)", sockfd);
+    }
     close(sockfd);
 }
 
@@ -416,9 +421,11 @@ static esp_err_t ws_handler(httpd_req_t* req)
 
     if (req->method == HTTP_GET) {
         bool reject = false;
+        int active_fd_copy = -1;
         portENTER_CRITICAL(&s_session_mux);
         if (s_active_client_fd >= 0 && s_active_client_fd != client_fd) {
             reject = true;
+            active_fd_copy = s_active_client_fd;
         } else if (s_active_client_fd < 0) {
             s_active_client_fd = client_fd;
             s_app_handshake_ok = false;
@@ -430,7 +437,7 @@ static esp_err_t ws_handler(httpd_req_t* req)
 
         if (reject) {
             ESP_LOGW(TAG, "Rejecting second motor connection (active_fd=%d incoming_fd=%d)",
-                     s_active_client_fd, client_fd);
+                     active_fd_copy, client_fd);
             httpd_resp_set_status(req, "409 Conflict");
             httpd_resp_set_type(req, "application/json");
             httpd_resp_sendstr(req,
