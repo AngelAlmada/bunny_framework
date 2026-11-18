@@ -23,7 +23,8 @@
   },
   "webhook": {
     "port": 8080,
-    "path": "/bunny"
+    "path": "/bunny",
+    "session_timeout_ms": 15000
   },
   "capabilities": {
     "sensors": [],

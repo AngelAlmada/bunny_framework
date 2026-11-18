@@ -64,6 +64,10 @@ static const char *TAG = "bunny_config";
 #define BUNNY_WEBHOOK_PATH "/bunny"
 #endif
 
+#ifndef BUNNY_SESSION_TIMEOUT_MS
+#define BUNNY_SESSION_TIMEOUT_MS 15000
+#endif
+
 /* Valores por defecto — se sobreescribirán al parsear device.json */
 static bunny_config_t s_config = {
     .device = {
@@ -79,8 +83,9 @@ static bunny_config_t s_config = {
         .broadcast_interval_ms = BUNNY_DISCOVERY_BROADCAST_INTERVAL_MS,
     },
     .webhook = {
-        .port = BUNNY_WEBHOOK_PORT,
-        .path = BUNNY_WEBHOOK_PATH,
+        .port               = BUNNY_WEBHOOK_PORT,
+        .path               = BUNNY_WEBHOOK_PATH,
+        .session_timeout_ms = BUNNY_SESSION_TIMEOUT_MS,
     },
     .wifi = {
         .ssid        = BUNNY_WIFI_SSID,
@@ -91,7 +96,8 @@ static bunny_config_t s_config = {
     },
 };
 
-/* Buffers estáticos para almacenar strings del JSON */
+#if 0
+/* Buffers estáticos para almacenar strings del JSON (reservados para parseo SPIFFS futuro) */
 static char s_wifi_ssid[32];
 static char s_wifi_password[64];
 static char s_wifi_auth_type[16];
@@ -101,6 +107,7 @@ static char s_device_description[256];
 static char s_device_type[16];
 static char s_device_version[16];
 static char s_webhook_path[64];
+#endif
 
 void bunny_config_load(void)
 {

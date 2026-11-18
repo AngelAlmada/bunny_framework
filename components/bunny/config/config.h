@@ -26,6 +26,7 @@ typedef struct {
 typedef struct {
     uint16_t port;
     const char *path;
+    uint32_t session_timeout_ms;
 } bunny_webhook_config_t;
 
 /* Configuración WiFi */

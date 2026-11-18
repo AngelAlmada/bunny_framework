@@ -134,6 +134,7 @@ void BunnySDK::loop() {
     }
 
     // Keep app_main alive and provide a periodic heartbeat in the monitor.
+    uint32_t loop_count = 0;
     while (true) {
         uint32_t announces = bunny_discovery_announce_count();
         bool wifi_connected = bunny_wifi_connected();
@@ -174,12 +175,14 @@ void BunnySDK::loop() {
             stage4_logged = false;
         }
 
-        ESP_LOGI(TAG,
-                 "Heartbeat: wifi=%s announces=%lu websocket=%s",
-                 wifi_connected ? "connected" : "waiting",
-                 (unsigned long)announces,
-                 ws_connected ? "connected" : "waiting");
-        vTaskDelay(pdMS_TO_TICKS(5000));
+        if (++loop_count % 5 == 0) {
+            ESP_LOGI(TAG,
+                     "Heartbeat: wifi=%s announces=%lu websocket=%s",
+                     wifi_connected ? "connected" : "waiting",
+                     (unsigned long)announces,
+                     ws_connected ? "connected" : "waiting");
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
 

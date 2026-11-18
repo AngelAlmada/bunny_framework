@@ -9,11 +9,14 @@
 #include "esp_err.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
 
 #include <ctype.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 static const char* TAG = "bunny_network";
 static const char* BCP_PROTOCOL_VERSION = "0.1.0";
@@ -25,15 +28,71 @@ static int s_active_client_fd = -1;
 static bool s_app_handshake_ok = false;
 static char s_active_engine_id[64] = "";
 
+static portMUX_TYPE s_session_mux = portMUX_INITIALIZER_UNLOCKED;
+static int64_t s_last_activity_time = 0;
+static uint32_t s_session_timeout_ms = 15000;
+static esp_timer_handle_t s_inactivity_timer = NULL;
+
 static void reset_active_session(const char* reason)
 {
     if (reason) {
         ESP_LOGW(TAG, "Resetting active session: %s", reason);
     }
+    portENTER_CRITICAL(&s_session_mux);
     s_ws_connected = false;
     s_app_handshake_ok = false;
     s_active_client_fd = -1;
     s_active_engine_id[0] = '\0';
+    s_last_activity_time = 0;
+    portEXIT_CRITICAL(&s_session_mux);
+}
+
+static void mark_activity(void)
+{
+    portENTER_CRITICAL(&s_session_mux);
+    s_last_activity_time = esp_timer_get_time();
+    portEXIT_CRITICAL(&s_session_mux);
+}
+
+static void ws_session_close_fn(httpd_handle_t hd, int sockfd)
+{
+    portENTER_CRITICAL(&s_session_mux);
+    if (sockfd == s_active_client_fd) {
+        s_ws_connected = false;
+        s_app_handshake_ok = false;
+        s_active_client_fd = -1;
+        s_active_engine_id[0] = '\0';
+        s_last_activity_time = 0;
+        ESP_LOGW(TAG, "Active WebSocket session closed via close_fn (sockfd=%d)", sockfd);
+    }
+    portEXIT_CRITICAL(&s_session_mux);
+    close(sockfd);
+}
+
+static void session_inactivity_timer_cb(void* arg)
+{
+    int active_fd = -1;
+    int64_t last_time = 0;
+    uint32_t timeout_ms = 0;
+
+    portENTER_CRITICAL(&s_session_mux);
+    active_fd = s_active_client_fd;
+    last_time = s_last_activity_time;
+    timeout_ms = s_session_timeout_ms;
+    portEXIT_CRITICAL(&s_session_mux);
+
+    if (active_fd >= 0 && last_time > 0 && timeout_ms > 0) {
+        int64_t now = esp_timer_get_time();
+        int64_t elapsed_ms = (now - last_time) / 1000;
+        if (elapsed_ms > timeout_ms) {
+            ESP_LOGW(TAG, "Session inactivity timeout (%lld ms > %u ms). Triggering close on fd=%d",
+                     (long long)elapsed_ms, (unsigned)timeout_ms, active_fd);
+            if (s_server) {
+                httpd_sess_trigger_close(s_server, active_fd);
+            }
+            reset_active_session("inactivity timeout");
+        }
+    }
 }
 
 static const char* skip_ws(const char* p)
@@ -123,7 +182,17 @@ static esp_err_t ws_send_text(httpd_req_t* req, const char* text)
 
 bool bunny_network_send_text(const char* text)
 {
-    if (!text || !s_server || s_active_client_fd < 0 || !s_app_handshake_ok) {
+    int client_fd = -1;
+    bool handshake_ok = false;
+    httpd_handle_t server = NULL;
+
+    portENTER_CRITICAL(&s_session_mux);
+    server = s_server;
+    client_fd = s_active_client_fd;
+    handshake_ok = s_app_handshake_ok;
+    portEXIT_CRITICAL(&s_session_mux);
+
+    if (!text || !server || client_fd < 0 || !handshake_ok) {
         return false;
     }
 
@@ -135,7 +204,7 @@ bool bunny_network_send_text(const char* text)
         .len = strlen(text),
     };
 
-    esp_err_t ret = httpd_ws_send_frame_async(s_server, s_active_client_fd, &frame);
+    esp_err_t ret = httpd_ws_send_frame_async(server, client_fd, &frame);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "WebSocket async send failed: %s", esp_err_to_name(ret));
         return false;
@@ -254,10 +323,13 @@ static esp_err_t ws_handle_app_handshake(httpd_req_t* req, const char* payload)
         return ret;
     }
 
+    portENTER_CRITICAL(&s_session_mux);
     s_app_handshake_ok = true;
     s_ws_connected = true;
     strncpy(s_active_engine_id, engine_id, sizeof(s_active_engine_id) - 1);
     s_active_engine_id[sizeof(s_active_engine_id) - 1] = '\0';
+    s_last_activity_time = esp_timer_get_time();
+    portEXIT_CRITICAL(&s_session_mux);
     ESP_LOGI(TAG, "BCP handshake accepted (engine_id=%s protocol_version=%s)",
              s_active_engine_id, BCP_PROTOCOL_VERSION);
 
@@ -343,7 +415,20 @@ static esp_err_t ws_handler(httpd_req_t* req)
     int client_fd = httpd_req_to_sockfd(req);
 
     if (req->method == HTTP_GET) {
+        bool reject = false;
+        portENTER_CRITICAL(&s_session_mux);
         if (s_active_client_fd >= 0 && s_active_client_fd != client_fd) {
+            reject = true;
+        } else if (s_active_client_fd < 0) {
+            s_active_client_fd = client_fd;
+            s_app_handshake_ok = false;
+            s_ws_connected = false;
+            s_active_engine_id[0] = '\0';
+            s_last_activity_time = esp_timer_get_time();
+        }
+        portEXIT_CRITICAL(&s_session_mux);
+
+        if (reject) {
             ESP_LOGW(TAG, "Rejecting second motor connection (active_fd=%d incoming_fd=%d)",
                      s_active_client_fd, client_fd);
             httpd_resp_set_status(req, "409 Conflict");
@@ -353,14 +438,7 @@ static esp_err_t ws_handler(httpd_req_t* req)
             return ESP_FAIL;
         }
 
-        if (s_active_client_fd < 0) {
-            s_active_client_fd = client_fd;
-            s_app_handshake_ok = false;
-            s_ws_connected = false;
-            s_active_engine_id[0] = '\0';
-            ESP_LOGI(TAG, "Reserved WebSocket session for motor fd=%d", client_fd);
-        }
-
+        ESP_LOGI(TAG, "Reserved WebSocket session for motor fd=%d", client_fd);
         ESP_LOGI(TAG, "WebSocket handshake completed from %s", req->uri);
         return ESP_OK;
     }
@@ -382,19 +460,49 @@ static esp_err_t ws_handler(httpd_req_t* req)
         return ret;
     }
 
-    if (s_active_client_fd >= 0 && client_fd != s_active_client_fd) {
+    int active_fd = -1;
+    portENTER_CRITICAL(&s_session_mux);
+    active_fd = s_active_client_fd;
+    portEXIT_CRITICAL(&s_session_mux);
+
+    if (active_fd >= 0 && client_fd != active_fd) {
         ESP_LOGW(TAG, "Dropping frame from non-active motor fd=%d", client_fd);
         return ESP_FAIL;
     }
 
-    if (s_active_client_fd < 0) {
+    if (active_fd < 0) {
+        portENTER_CRITICAL(&s_session_mux);
         s_active_client_fd = client_fd;
         s_app_handshake_ok = false;
         s_ws_connected = false;
+        s_last_activity_time = esp_timer_get_time();
+        portEXIT_CRITICAL(&s_session_mux);
     }
 
     if (ws_pkt.type == HTTPD_WS_TYPE_CLOSE) {
         reset_active_session("peer closed websocket");
+        return ESP_OK;
+    }
+
+    if (ws_pkt.type == HTTPD_WS_TYPE_PING && ws_pkt.len == 0) {
+        mark_activity();
+        httpd_ws_frame_t pong_frame = {
+            .final = true,
+            .fragmented = false,
+            .type = HTTPD_WS_TYPE_PONG,
+            .payload = NULL,
+            .len = 0,
+        };
+        esp_err_t send_ret = httpd_ws_send_frame(req, &pong_frame);
+        if (send_ret == ESP_OK) {
+            ESP_LOGD(TAG, "Responded to WS PING (0 bytes) with PONG");
+        }
+        return send_ret;
+    }
+
+    if (ws_pkt.type == HTTPD_WS_TYPE_PONG && ws_pkt.len == 0) {
+        mark_activity();
+        return ESP_OK;
     }
 
     if (ws_pkt.len > 0) {
@@ -408,9 +516,31 @@ static esp_err_t ws_handler(httpd_req_t* req)
         ret = httpd_ws_recv_frame(req, &ws_pkt, ws_pkt.len);
         if (ret == ESP_OK) {
             buf[ws_pkt.len] = '\0';
+            mark_activity();
 
-            if (ws_pkt.type == HTTPD_WS_TYPE_TEXT) {
-                if (!s_app_handshake_ok) {
+            if (ws_pkt.type == HTTPD_WS_TYPE_PING) {
+                httpd_ws_frame_t pong_frame = {
+                    .final = true,
+                    .fragmented = false,
+                    .type = HTTPD_WS_TYPE_PONG,
+                    .payload = buf,
+                    .len = ws_pkt.len,
+                };
+                ret = httpd_ws_send_frame(req, &pong_frame);
+                if (ret == ESP_OK) {
+                    ESP_LOGD(TAG, "Responded to WS PING with PONG (%u bytes)", (unsigned)ws_pkt.len);
+                } else {
+                    ESP_LOGW(TAG, "Failed to send WS PONG: %s", esp_err_to_name(ret));
+                }
+            } else if (ws_pkt.type == HTTPD_WS_TYPE_PONG) {
+                ESP_LOGD(TAG, "Received WS PONG (%u bytes)", (unsigned)ws_pkt.len);
+            } else if (ws_pkt.type == HTTPD_WS_TYPE_TEXT) {
+                bool handshake_ok = false;
+                portENTER_CRITICAL(&s_session_mux);
+                handshake_ok = s_app_handshake_ok;
+                portEXIT_CRITICAL(&s_session_mux);
+
+                if (!handshake_ok) {
                     ret = ws_handle_app_handshake(req, (const char*)buf);
                     if (ret != ESP_OK) {
                         reset_active_session("app handshake rejected");
@@ -458,7 +588,11 @@ void bunny_network_connect(void)
     httpd_config_t http_cfg = HTTPD_DEFAULT_CONFIG();
     if (cfg) {
         http_cfg.server_port = cfg->webhook.port;
+        if (cfg->webhook.session_timeout_ms > 0) {
+            s_session_timeout_ms = cfg->webhook.session_timeout_ms;
+        }
     }
+    http_cfg.close_fn = ws_session_close_fn;
 
     esp_err_t err = httpd_start(&s_server, &http_cfg);
     if (err != ESP_OK) {
@@ -485,11 +619,30 @@ void bunny_network_connect(void)
         return;
     }
 
-    ESP_LOGI(TAG, "WebSocket server listening on port %u path %s",
-             (unsigned)http_cfg.server_port, s_ws_path);
+    if (!s_inactivity_timer) {
+        esp_timer_create_args_t timer_args = {
+            .callback = session_inactivity_timer_cb,
+            .arg = NULL,
+            .name = "bunny_ws_timeout",
+        };
+        esp_err_t terr = esp_timer_create(&timer_args, &s_inactivity_timer);
+        if (terr == ESP_OK) {
+            esp_timer_start_periodic(s_inactivity_timer, 1000000); // 1s
+            ESP_LOGI(TAG, "WebSocket inactivity timer started (timeout=%u ms)",
+                     (unsigned)s_session_timeout_ms);
+        } else {
+            ESP_LOGE(TAG, "Failed to create inactivity timer: %s", esp_err_to_name(terr));
+        }
+    }
+
+    ESP_LOGI(TAG, "WebSocket server listening on port %u path %s (session_timeout=%u ms)",
+             (unsigned)http_cfg.server_port, s_ws_path, (unsigned)s_session_timeout_ms);
 }
 
 bool bunny_network_ws_connected(void)
 {
-    return s_ws_connected;
+    portENTER_CRITICAL(&s_session_mux);
+    bool ret = s_ws_connected;
+    portEXIT_CRITICAL(&s_session_mux);
+    return ret;
 }
