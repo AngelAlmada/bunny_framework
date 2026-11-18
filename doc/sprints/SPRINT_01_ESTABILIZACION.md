@@ -58,7 +58,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 
 | ID | Título | Prioridad | Depende de | Estado |
 |---|---|---|---|---|
-| S01-01 | Sacar credenciales WiFi del repositorio | Crítica | — | BLOQUEADO |
+| S01-01 | Sacar credenciales WiFi del repositorio | Crítica | — | EN_REVISION |
 | S01-02 | Liberar la sesión WebSocket cuando el motor se cae | Crítica | S01-01 | PENDIENTE |
 | S01-03 | Autenticación por token en el handshake | Alta | S01-02 | PENDIENTE |
 | S01-04 | Implementar `setState` y corregir el ejemplo `fanState` | Alta | S01-02 | PENDIENTE |
@@ -90,22 +90,9 @@ Formato de cada ticket:
 
 ### S01-01 — Sacar credenciales WiFi del repositorio
 
-> **Estado actual:** `BLOQUEADO` (2026-11-17)  
-> **Motivo del bloqueo (Precondición 0.4):**  
-> El árbol de trabajo local en `master` se encuentra sucio con cambios previos de la auditoría:
-> - Eliminación de la API legada en C: `components/bunny/api/*`, `bunny.c`, `runtime/runtime.*`, `protocol/protocol.c`, `utils/utils.*`.
-> - Modificaciones en `components/bunny/CMakeLists.txt`, `components/bunny/bunny_sdk.h`, `components/display/*`, `main/*`.
-> - Archivos no rastreados (*untracked*): `doc/sprints/`, `main/types/`, `package-lock.json`.
->
-> Si se crea la rama `sprint01/S01-01-sacar-credenciales-wifi` sin commitear previamente esto en `master`, el `git diff master...sprint01/S01-01-sacar-credenciales-wifi` arrastrará todos estos cambios que no corresponden al alcance de S01-01 (violando la Regla 2 y el criterio de revisión 4.1).
->
-> **Acción requerida del humano para desbloquear:**
-> Commitear o descartar los cambios en `master`. Comando sugerido:
-> ```bash
-> git add .
-> git commit -m "refactor: eliminar API C legada, documentar Sprint 01 y agregar tipos en main"
-> ```
-> Una vez limpio el árbol, cambiar estado a `EN_PROGRESO` y continuar con el flujo normal.
+> **Estado actual:** `EN_REVISION` (2026-11-18)  
+> Rama: `sprint01/S01-01-sacar-credenciales-wifi`  
+> Reporte: `doc/sprints/reportes/S01-01.md`
 
 **Contexto.** `config/device.json` está versionado en git e incluye SSID y contraseña reales. El remoto es `github.com/AngelAlmada/bunny_framework`. El archivo aparece en el historial desde el commit `166d208`. `components/bunny/CMakeLists.txt` lee ese archivo en tiempo de build con `file(READ ...)` y `string(JSON ...)`.
 
