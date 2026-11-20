@@ -450,18 +450,42 @@ Bunny.event("motion_detected")
 
 ### StateBuilder — Declara estado
 
-El estado **almacena valores**. Motor de procesos puede leer Y escribir.
+El estado **almacena valores internos**. El motor de procesos puede leerlo mediante `getState:<name>` (REQUEST) y escribirlo mediante `setState:<name>` (COMMAND). Los comandos locales de hardware también pueden actualizarlo con `Bunny.set_state(name, value)`.
+
+> [!IMPORTANT]
+> **Contrato de Memoria en Setters:** El puntero `const char*` recibido en la función `set` solo es válido durante la ejecución de la llamada (proviene de buffers efímeros del deserializador JSON). El setter **debe copiar el valor** a un buffer propio con límite de tamaño (por ejemplo con `strncpy`), y nunca almacenar el puntero externo directamente.
 
 ```cpp
-static const char* s_fan_state = "OFF";
+static char s_fan_state[8] = "OFF";
 
-Bunny.state("fanState", STRING)
-     .description("Current fan state: ON or OFF")
-     .tag("actuator")
-     .build(
-         []() -> const char* { return s_fan_state; },
-         [](const char* v)   { s_fan_state = v;    }
-     );
+BUNNY_STATE(fanState) {
+    Bunny.state("fanState", STRING)
+         .description("Current fan state: ON or OFF")
+         .tag("actuator")
+         .build(
+             []() -> const char* { return s_fan_state; },
+             [](const char* v) {
+                 if (v) {
+                     strncpy(s_fan_state, v, sizeof(s_fan_state) - 1);
+                     s_fan_state[sizeof(s_fan_state) - 1] = '\0';
+                 }
+             }
+         );
+}
+```
+
+#### Actualización de Estados desde Código de Aplicación
+
+Para mantener sincronizado el estado cuando un comando local actúa sobre el hardware (o desde una ISR/tarea), utiliza `Bunny.set_state(...)` y `Bunny.get_state(...)`:
+
+```cpp
+static void cmd_set_fan_state(const char* state) {
+    pin_mode(FAN_PIN, OUTPUT, "fan_relay");
+    digital_write(FAN_PIN, strcmp(state, "ON") == 0 ? HIGH : LOW);
+    
+    // Sincronizar el estado del framework
+    Bunny.set_state("fanState", state);
+}
 ```
 
 ---
