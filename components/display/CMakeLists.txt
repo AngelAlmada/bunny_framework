@@ -1,9 +1,11 @@
 idf_component_register(
     SRCS
         "display.cpp"
+        "display_ssd1306.c"
     INCLUDE_DIRS
         "."
     REQUIRES
-        LovyanGFX
         bunny
+        esp_lcd
+        driver
 )
