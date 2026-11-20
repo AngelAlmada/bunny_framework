@@ -71,6 +71,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 | S01-11 | Dejar de versionar artefactos de build | Baja | S01-10 | PENDIENTE |
 | S01-12 | Eliminar la duplicación del driver de display | Baja | S01-11 | PENDIENTE |
 | S01-13 | Unificar las sobrecargas de `Bunny.bind(...)` | Baja | S01-06 | PENDIENTE |
+| S01-14 | El firmware no registra capacidades (manifiesto vacío) | Crítica | — | EN_PROGRESO |
 
 > El orden está pensado para que primero se cierre lo peligroso (seguridad, bloqueos en campo), luego se construya una red de tests (S01-06), y después se hagan los cambios internos con esa red de seguridad.
 
@@ -384,6 +385,36 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 - [ ] El código duplicado de los 4 structs desaparece (reporta las líneas antes y después de `bunny_sdk.h`).
 - [ ] Nuevos tests de host para `bool` y `double`.
 - [ ] El manifiesto generado es idéntico antes y después: guarda el JSON antes del cambio, compáralo después y adjunta el resultado.
+
+### S01-14 — El firmware no registra capacidades (manifiesto vacío)
+
+**Prioridad:** Crítica. **Depende de:** —. **Bloquea:** S01-04, S01-05.
+
+**Contexto.** En las pruebas de hardware de S01-03 el manifiesto de capacidades salió vacío (`"capabilities":{}`, `capacidades=0`, `"Capabilities manifest sent (2 bytes)"`). Sin embargo, `main/` define `setFanState`, los comandos del display y de los motores, el sensor de temperatura, el estado `fanState` y el evento `motion_detected`.
+Las capacidades se registran con constructores estáticos (`BUNNY_COMMAND`, `BUNNY_SENSOR`, `BUNNY_EVENT`, `BUNNY_STATE` y `BUNNY_BIND` → `internal::AutoRegistrar`) en archivos de `main/` que ningún otro código referencia directamente. ESP-IDF compila y enlaza el componente `main` como biblioteca estática (`libmain.a`), y por comportamiento estándar del linker (`ld`), se descartan los archivos objeto (`.o`) que no contengan símbolos llamados explícitamente desde `app_main`, omitiendo sus constructores estáticos. `main/CMakeLists.txt` no incluye `WHOLE_ARCHIVE`.
+
+**Objetivo.** Asegurar que todos los módulos de capacidades (`BUNNY_*`) registrados en `main/` y en cualquier otro componente se conserven durante el enlazado y se auto-registren correctamente en el arranque, exponiendo el manifiesto completo en BCP.
+
+**Alcance.**
+- `main/CMakeLists.txt` (agregar `WHOLE_ARCHIVE` a `idf_component_register`).
+- Componentes adicionales si definen módulos `BUNNY_*` que se descarten.
+- CLI de creación de proyectos (`bunny` / templates si aplica).
+- `doc/DEVELOPER_GUIDE.md`: documentar la necesidad de `WHOLE_ARCHIVE` para auto-registro.
+- `doc/sprints/reportes/S01-14.md`.
+
+**Fuera de alcance.**
+- Corregir bugs de lógica interna en `setState` o `fanState` (S01-04).
+- Inicializar el sensor de movimiento `motion_detected` (S01-05).
+- Cambiar la arquitectura de auto-registro en C++ a registro manual.
+
+**Criterios de aceptación.**
+- [ ] Con el firmware actual, confirmar y documentar con evidencia cruda que el linker descartó los símbolos de auto-registro (`Capabilities registered: 0` y ausencia de símbolos en el binario/mapa).
+- [ ] `idf.py build` compila sin errores ni warnings nuevos.
+- [ ] En hardware, el arranque muestra `Capabilities registered: N` con N igual al número de capacidades definidas en `main/` (listadas y contadas).
+- [ ] `python tools/bcp_client.py --host <IP> --token <token>` recibe un manifiesto que incluye `setFanState`, `fanState`, `motion_detected` y el sensor de temperatura.
+- [ ] `python tools/bcp_client.py --host <IP> --token <token> --command setFanState --params "{\"state\":\"ON\"}"` recibe respuesta exitosa y activa el relé en GPIO 15.
+- [ ] Se documenta el tamaño del binario antes y después para medir el impacto de `WHOLE_ARCHIVE`.
+- [ ] `doc/DEVELOPER_GUIDE.md` explica la necesidad y funcionamiento de `WHOLE_ARCHIVE`.
 
 ---
 
