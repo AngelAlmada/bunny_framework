@@ -10,7 +10,7 @@
  * The motor de procesos decides WHEN to set it; the setFanState command applies it.
  */
 
-static const char* s_fan_state = "OFF";
+static char s_fan_state[8] = "OFF";
 
 BUNNY_STATE(fanState) {
     Bunny.state("fanState", STRING)
@@ -18,7 +18,12 @@ BUNNY_STATE(fanState) {
          .tag("actuator")
          .build(
              []() -> const char* { return s_fan_state; },
-             [](const char* v)   { s_fan_state = v;    }
+             [](const char* v) {
+                 if (v) {
+                     strncpy(s_fan_state, v, sizeof(s_fan_state) - 1);
+                     s_fan_state[sizeof(s_fan_state) - 1] = '\0';
+                 }
+             }
          );
 }
 

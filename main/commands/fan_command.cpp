@@ -13,6 +13,7 @@ static constexpr int FAN_PIN = 15;
 static void cmd_set_fan_state(const char* state) {
     pin_mode(FAN_PIN, OUTPUT, "fan_relay");
     digital_write(FAN_PIN, strcmp(state, "ON") == 0 ? HIGH : LOW);
+    Bunny.set_state("fanState", state);
 }
 
 BUNNY_COMMAND(fan_commands) {
