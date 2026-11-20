@@ -565,6 +565,34 @@ void app_main(void) {
 }
 ```
 
+### Configuración de CMake (Requisito Obligatorio: `WHOLE_ARCHIVE`)
+
+Cuando se utilizan las macros de auto-registro (`BUNNY_COMMAND`, `BUNNY_SENSOR`, `BUNNY_EVENT`, `BUNNY_STATE` y `BUNNY_BIND`), las capacidades se instancian e indexan automáticamente en el arranque mediante constructores estáticos (`internal::AutoRegistrar`).
+
+En el sistema de construcción de ESP-IDF, cada componente (incluido `main`) se compila como una biblioteca estática (`libmain.a`). Por el comportamiento estándar del linker (`ld`), si los archivos objeto (`.o`) dentro de una biblioteca estática no contienen símbolos referenciados explícitamente desde `app_main`, el linker **descarta** esos archivos `.o` para optimizar tamaño, ignorando sus constructores estáticos y provocando que el manifiesto BCP se reporte vacío (`Capabilities registered: 0`).
+
+Para forzar al linker a incluir todos los objetos y ejecutar sus constructores estáticos, **cualquier componente** que contenga módulos con macros `BUNNY_*` debe incluir la opción `WHOLE_ARCHIVE` en su `CMakeLists.txt`:
+
+```cmake
+file(GLOB_RECURSE APP_SOURCES
+    "*.cpp"
+    "*.c"
+)
+
+idf_component_register(
+    SRCS
+        ${APP_SOURCES}
+    INCLUDE_DIRS
+        "."
+    REQUIRES
+        bunny
+        display
+    WHOLE_ARCHIVE   # <-- OBLIGATORIO para auto-registro estático
+)
+```
+
+Esto instruye a CMake/ESP-IDF a enlazar el componente con `-Wl,--whole-archive`, asegurando que todas las capacidades se inicialicen automáticamente sin necesidad de invocar funciones de registro manual desde `app_main`.
+
 ---
 
 ## [Serialización](GLOSARIO.md#term-serializacion) [JSON](GLOSARIO.md#term-json)
