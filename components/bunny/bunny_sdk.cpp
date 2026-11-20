@@ -24,10 +24,14 @@ SensorCapability* SensorBuilder::build(SensorReadFn read_fn) {
 }
 
 // CommandBuilder
-CommandCapability* CommandBuilder::execute(CommandExecuteFn exec_fn) {
+CommandCapability* CommandBuilder::execute_impl(CommandExecuteFn exec_fn) {
     auto* cap = new CommandCapability(_name, _meta, std::move(exec_fn));
     Registry::instance().register_capability(cap);
     return cap;
+}
+
+CommandCapability* CommandBuilder::execute(CommandExecuteFn exec_fn) {
+    return execute_impl(std::move(exec_fn));
 }
 
 // EventBuilder
