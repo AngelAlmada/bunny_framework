@@ -1068,14 +1068,20 @@ Descripcion: lectura y escritura de variables de estado interno del dispositivo 
      ```json
      {
        "type": "RESPONSE",
-       "messageId": "res-001",
-       "correlationId": "req-001",
-       "status": "success",
-       "data": {
-         "state": "fanState",
-         "value": "OFF"
-       },
-       "error": null
+       "messageId": "res_2108_140d",
+       "correlationId": "req-5533a1c1",
+       "deviceId": "esp32-001",
+       "instanceId": null,
+       "stepId": null,
+       "timestamp": 8457,
+       "payload": {
+         "status": "success",
+         "data": {
+           "state": "fanState",
+           "value": "OFF"
+         },
+         "error": null
+       }
      }
      ```
    - Errores posibles:
@@ -1092,19 +1098,26 @@ Descripcion: lectura y escritura de variables de estado interno del dispositivo 
      ```json
      {
        "type": "RESPONSE",
-       "messageId": "res-002",
-       "correlationId": "cmd-001",
-       "status": "success",
-       "data": {
-         "state": "fanState",
-         "value": "ON"
-       },
-       "error": null
+       "messageId": "res_3f7f_c0e0",
+       "correlationId": "cmd-d10d6477",
+       "deviceId": "esp32-001",
+       "instanceId": null,
+       "stepId": null,
+       "timestamp": 16255,
+       "payload": {
+         "status": "success",
+         "data": {
+           "state": "fanState",
+           "value": "ON"
+         },
+         "error": null
+       }
      }
      ```
+   - **Valores fuera de rango y valor efectivo:** Si el setter acota o rechaza internamente un valor fuera de rango (por ejemplo `brightness` fuera del intervalo 0–255 o un valor enum no reconocido), el comando responde con `status: "success"` y `payload.data.value` contiene el **valor efectivo** que realmente quedó en el dispositivo tras invocar al setter. El motor de procesos debe comparar `payload.data.value` con el valor que solicitó para verificar si el cambio se aplicó total o parcialmente.
    - Errores posibles:
      - `UNKNOWN_STATE`: el estado no está registrado en el dispositivo.
-     - `INVALID_PARAMS`: falta `params.value` o el tipo del valor es incompatible con el tipo del estado (ej. número en estado de tipo `STRING`).
+     - `INVALID_PARAMS`: falta `params.value`, el estado es de solo lectura (sin setter registrado), o el tipo del variant es incompatible con `stateType` (ej. número en estado de tipo `STRING`).
 
 Matriz de implementacion:
 
