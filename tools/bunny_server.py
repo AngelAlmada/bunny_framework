@@ -178,10 +178,12 @@ class BunnySession:
     async def send_command(self, method: str, params: dict | None = None) -> dict:
         msg_id = f"cmd-{uuid.uuid4().hex[:6]}"
         msg = {
-            "type": "command",
+            "type": "COMMAND",
             "messageId": msg_id,
-            "method": method,
-            "params": params or {},
+            "payload": {
+                "method": method,
+                "params": params or {},
+            },
         }
         logger.info(f"-> COMMAND: {method} {params or {}}")
         await self.ws.send(json.dumps(msg))
@@ -190,9 +192,11 @@ class BunnySession:
     async def send_request(self, method: str) -> dict:
         msg_id = f"req-{uuid.uuid4().hex[:6]}"
         msg = {
-            "type": "request",
+            "type": "REQUEST",
             "messageId": msg_id,
-            "method": method,
+            "payload": {
+                "method": method,
+            },
         }
         logger.info(f"-> REQUEST: {method}")
         await self.ws.send(json.dumps(msg))
