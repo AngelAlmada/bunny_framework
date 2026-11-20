@@ -87,10 +87,12 @@ async def send_command(ws, method: str, params: dict | None = None) -> dict:
     """Envía un mensaje COMMAND según especificación BCP."""
     msg_id = f"cmd-{uuid.uuid4().hex[:8]}"
     msg = {
-        "type": "command",
+        "type": "COMMAND",
         "messageId": msg_id,
-        "method": method,
-        "params": params or {},
+        "payload": {
+            "method": method,
+            "params": params or {},
+        },
     }
     logger.info(f"-> Enviando COMMAND: method={method}, params={params}...")
     await ws.send(json.dumps(msg))
@@ -104,9 +106,11 @@ async def send_request(ws, method: str) -> dict:
     """Envía un mensaje REQUEST según especificación BCP."""
     msg_id = f"req-{uuid.uuid4().hex[:8]}"
     msg = {
-        "type": "request",
+        "type": "REQUEST",
         "messageId": msg_id,
-        "method": method,
+        "payload": {
+            "method": method,
+        },
     }
     logger.info(f"-> Enviando REQUEST: method={method}...")
     await ws.send(json.dumps(msg))

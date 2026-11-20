@@ -11,5 +11,6 @@ idf_component_register(
     REQUIRES
         bunny
         display
+    WHOLE_ARCHIVE
 )
 
