@@ -472,7 +472,7 @@ Campos minimos exigidos por BCP:
 
 - `engine_id`: string no vacio.
 - `protocol_version`: string semver-like (`0.1.0`).
-- `auth_token`: string secreto de autenticacion.
+- `auth_token`: string secreto de autenticacion (longitud maxima soportada: 127 caracteres).
 - `capabilities`: objeto JSON.
 
 ### 4.7 Validaciones

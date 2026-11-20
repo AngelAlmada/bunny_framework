@@ -87,7 +87,7 @@ Dirección: Motor -> ESP32
 - `engine_id` MUST ser string no vacío y estable para la instancia del motor.
 - `protocol_version` MUST ser string y coincidir con la versión soportada por el dispositivo (actual: `0.1.0`).
 - `capabilities` MUST existir y MUST ser objeto JSON.
-- `auth_token`: Si el dispositivo tiene configurado un token en `security.auth_token` (`config/device.json`), el campo `auth_token` MUST incluir el token secreto idéntico. Si el token en el dispositivo está vacío (modo desarrollo), el campo es opcional.
+- `auth_token`: Si el dispositivo tiene configurado un token en `security.auth_token` (`config/device.json`), el campo `auth_token` MUST incluir el token secreto idéntico (longitud máxima soportada: 127 caracteres). Si el token en el dispositivo está vacío (modo desarrollo), el campo es opcional.
 - **Advertencia de transporte**: En `ws://`, `auth_token` viaja en texto plano; opere únicamente en redes Wi-Fi protegidas (WPA2/WPA3).
 
 ### 5.2 Recomendaciones de implementación

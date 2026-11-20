@@ -584,7 +584,6 @@ static esp_err_t ws_handler(httpd_req_t* req)
                     ret = ws_handle_app_handshake(req, (const char*)buf);
                     if (ret != ESP_OK) {
                         reset_active_session("app handshake rejected");
-                        httpd_sess_trigger_close(req->handle, client_fd);
                     }
                 } else {
                     ret = ws_handle_post_handshake_text(req, (const char*)buf);
@@ -612,6 +611,13 @@ void bunny_network_init(void)
     if (cfg && cfg->webhook.path) {
         strncpy(s_ws_path, cfg->webhook.path, sizeof(s_ws_path) - 1);
         s_ws_path[sizeof(s_ws_path) - 1] = '\0';
+    }
+
+    if (cfg && cfg->security.auth_token) {
+        size_t tok_len = strlen(cfg->security.auth_token);
+        if (tok_len > 127) {
+            ESP_LOGE(TAG, "security.auth_token exceeds maximum supported length of 127 chars (length=%u); handshakes will fail", (unsigned)tok_len);
+        }
     }
 
     ESP_LOGI(TAG, "Network initialized (websocket path=%s)", s_ws_path);
