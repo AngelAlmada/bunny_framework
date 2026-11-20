@@ -61,7 +61,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 | S01-01 | Sacar credenciales WiFi del repositorio | Crítica | — | APROBADO |
 | S01-02 | Liberar la sesión WebSocket cuando el motor se cae | Crítica | S01-01 | APROBADO |
 | S01-03 | Autenticación por token en el handshake | Alta | S01-02 | APROBADO |
-| S01-04 | Implementar `setState` y corregir el ejemplo `fanState` | Alta | S01-02 | CAMBIOS_SOLICITADOS |
+| S01-04 | Implementar `setState` y corregir el ejemplo `fanState` | Alta | S01-02 | EN_REVISION |
 | S01-05 | Inicializar el sensor de movimiento (`motion_detected`) | Media | S01-02 | PENDIENTE |
 | S01-06 | Tests de host reales para protocolo y dispatcher | Alta | S01-04 | PENDIENTE |
 | S01-07 | Errores visibles al llenar el Registry y al truncar el manifiesto | Media | S01-06 | PENDIENTE |
