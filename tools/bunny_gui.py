@@ -397,7 +397,7 @@ class BunnyGuiApp:
         btn_temp.pack(side=tk.LEFT, padx=5)
 
         btn_fan_state = ttk.Button(f_sensors, text="🔍 Consultar Estado fanState",
-                                  command=lambda: self._send_request("fanState"))
+                                  command=lambda: self._send_request("getState:fanState"))
         btn_fan_state.pack(side=tk.LEFT, padx=10)
 
         f_diag = ttk.LabelFrame(parent, text=" Diagnóstico de Conexión ", padding=10)
