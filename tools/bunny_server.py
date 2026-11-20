@@ -509,7 +509,8 @@ async def run_test_suite(host: str, port: int, path: str = "/bunny", auth_token:
         # En el mock el timeout es 3.0s (en ESP32 real es 15s)
         # Esperamos a que el servidor cierre la conexión por inactividad
         try:
-            await asyncio.wait_for(s4.ws.recv(), timeout=4.5)
+            # En el mock el timeout es 3s, en ESP32 real es 15s (esperamos hasta 18s a que se cierre el socket)
+            await asyncio.wait_for(s4.ws.recv(), timeout=18.0)
         except (ConnectionClosed, asyncio.TimeoutError):
             logger.info("✓ Conexión cerrada por el servidor tras timeout de inactividad.")
 
@@ -740,7 +741,7 @@ async def async_main():
 
     # Ejecutar Suite de pruebas si fue solicitado
     if args.test_suite:
-        success = await run_test_suite(host=target_host, port=target_port, path=target_path)
+        success = await run_test_suite(host=target_host, port=target_port, path=target_path, auth_token=args.token)
         sys.exit(0 if success else 1)
 
     # Modo Interactivo Normal
