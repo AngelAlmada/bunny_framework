@@ -26,19 +26,15 @@ static const char* TAG = "display";
 #define DISPLAY_COLOR_CYAN    0x07FF
 #define DISPLAY_COLOR_MAGENTA 0xF81F
 
-// Pin definitions for 2.8" ST7789 SPI TFT (ESP32 Wroom)
-#define DISPLAY_PIN_MOSI  23  // SPI MOSI / SDA
-#define DISPLAY_PIN_SCLK  18  // SPI SCLK / SCK
-#define DISPLAY_PIN_CS    5   // Chip Select
-#define DISPLAY_PIN_DC    2   // Data / Command
-#define DISPLAY_PIN_RST   4   // Reset
-#define DISPLAY_PIN_BL    15  // Backlight (PWM or digital)
-#define DISPLAY_PIN_MISO  -1  // Not connected
+// Pin definitions for OLED SSD1306 I2C (ESP32 Wroom)
+#define DISPLAY_PIN_SDA   21  // I2C SDA
+#define DISPLAY_PIN_SCL   22  // I2C SCL (SCK)
+#define DISPLAY_I2C_ADDR  0x3C // Dirección I2C típica para SSD1306 (0x3C o 0x3D)
 
-// Screen dimensions
-#define DISPLAY_WIDTH     240
-#define DISPLAY_HEIGHT    320
-#define DISPLAY_SPI_FREQ  40000000 // 40 MHz
+// Screen dimensions (SSD1306 0.96" / 1.3" OLED)
+#define DISPLAY_WIDTH     128
+#define DISPLAY_HEIGHT    64
+#define DISPLAY_I2C_FREQ  400000 // 400 kHz Fast I2C
 
 // Internal state storage
 static const char* g_display_status = "ON";
@@ -46,35 +42,33 @@ static int g_brightness = 255;
 static char g_last_text[128] = "Bunny Ready";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LOVYANGFX CONFIGURATION
+// LOVYANGFX CONFIGURATION (SSD1306 I2C)
 // ─────────────────────────────────────────────────────────────────────────────
 
 class LGFX : public lgfx::LGFX_Device {
-    lgfx::Panel_ST7789  _panel_instance;
-    lgfx::Bus_SPI       _bus_instance;
+    lgfx::Panel_SSD1306 _panel_instance;
+    lgfx::Bus_I2C       _bus_instance;
 
 public:
     LGFX(void) {
         {
             auto cfg = _bus_instance.config();
-            cfg.spi_host = SPI3_HOST;
-            cfg.spi_mode = 0;
-            cfg.freq_write = DISPLAY_SPI_FREQ;
-            cfg.freq_read  = 16000000;
-            cfg.spi_3wire  = true;
-            cfg.use_lock   = true;
-            cfg.dma_channel = SPI_DMA_CH_AUTO;
-            cfg.pin_sclk = DISPLAY_PIN_SCLK;
-            cfg.pin_mosi = DISPLAY_PIN_MOSI;
-            cfg.pin_miso = DISPLAY_PIN_MISO;
-            cfg.pin_dc   = DISPLAY_PIN_DC;
+            cfg.i2c_port   = 0;
+            cfg.freq_write = DISPLAY_I2C_FREQ;
+            cfg.freq_read  = DISPLAY_I2C_FREQ;
+            cfg.pin_sda    = DISPLAY_PIN_SDA;
+            cfg.pin_scl    = DISPLAY_PIN_SCL;
+            cfg.i2c_addr   = DISPLAY_I2C_ADDR;
+            cfg.prefix_cmd = 0x00;
+            cfg.prefix_data = 0x40;
+            cfg.prefix_len = 1;
             _bus_instance.config(cfg);
             _panel_instance.setBus(&_bus_instance);
         }
         {
             auto cfg = _panel_instance.config();
-            cfg.pin_cs           = DISPLAY_PIN_CS;
-            cfg.pin_rst          = DISPLAY_PIN_RST;
+            cfg.pin_cs           = -1;
+            cfg.pin_rst          = -1;
             cfg.pin_busy         = -1;
             cfg.memory_width     = DISPLAY_WIDTH;
             cfg.memory_height    = DISPLAY_HEIGHT;
@@ -83,13 +77,7 @@ public:
             cfg.offset_x         = 0;
             cfg.offset_y         = 0;
             cfg.offset_rotation  = 0;
-            cfg.dummy_read_pixel = 8;
-            cfg.dummy_read_bits  = 1;
-            cfg.readable         = true;
-            cfg.invert           = true;
-            cfg.rgb_order        = false;
-            cfg.dlen_16bit       = false;
-            cfg.bus_shared       = true;
+            cfg.bus_shared       = false;
             _panel_instance.config(cfg);
         }
         setPanel(&_panel_instance);
@@ -103,27 +91,22 @@ static LGFX lcd;
 // ─────────────────────────────────────────────────────────────────────────────
 
 void init_hardware() {
-    ESP_LOGI(TAG, "Initializing hardware...");
-    
-    // Configure GPIO for backlight
-    bunny::gpio::configure(DISPLAY_PIN_BL, bunny::gpio::Mode::OUTPUT);
-    bunny::gpio::write(DISPLAY_PIN_BL, 1);
+    ESP_LOGI(TAG, "Initializing hardware (OLED SSD1306 I2C SDA=GPIO%d, SCL=GPIO%d)...",
+             DISPLAY_PIN_SDA, DISPLAY_PIN_SCL);
     
     // Initialize LovyanGFX
     lcd.init();
-    lcd.setRotation(1); // Landscape
+    lcd.setRotation(0); // Orientación normal
     lcd.fillScreen(lcd.color565(0, 0, 0));
     lcd.setTextColor(lcd.color565(255, 255, 255));
-    lcd.setTextSize(2);
+    lcd.setTextSize(1);
     
     // Draw initial text
-    lcd.setCursor(10, 10);
+    lcd.setCursor(0, 0);
     lcd.print("Bunny Display Ready");
     
-    ESP_LOGI(TAG, "Hardware initialized successfully");
-    ESP_LOGI(TAG, "MOSI: GPIO%d, SCLK: GPIO%d, CS: GPIO%d, DC: GPIO%d, RST: GPIO%d, BL: GPIO%d",
-             DISPLAY_PIN_MOSI, DISPLAY_PIN_SCLK, DISPLAY_PIN_CS, 
-             DISPLAY_PIN_DC, DISPLAY_PIN_RST, DISPLAY_PIN_BL);
+    ESP_LOGI(TAG, "Hardware OLED initialized successfully (I2C SDA:GPIO%d, SCL:GPIO%d, ADDR:0x%02X)",
+             DISPLAY_PIN_SDA, DISPLAY_PIN_SCL, DISPLAY_I2C_ADDR);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -140,10 +123,11 @@ void set_display_status(const char* value) {
     if (strcmp(value, "ON") == 0 || strcmp(value, "OFF") == 0) {
         g_display_status = value;
         ESP_LOGI(TAG, "Display status: %s", g_display_status);
-        
-        // Control backlight
-        int level = (strcmp(value, "ON") == 0) ? 1 : 0;
-        bunny::gpio::write(DISPLAY_PIN_BL, level);
+        if (strcmp(value, "OFF") == 0) {
+            lcd.sleep();
+        } else {
+            lcd.wakeup();
+        }
     }
 }
 
@@ -160,7 +144,7 @@ void set_brightness(const char* value) {
     if (level >= 0 && level <= 255) {
         g_brightness = level;
         ESP_LOGI(TAG, "Brightness: %d", g_brightness);
-        bunny::gpio::write(DISPLAY_PIN_BL, level > 128 ? 1 : 0);
+        lcd.setBrightness(level);
     }
 }
 
