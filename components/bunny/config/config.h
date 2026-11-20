@@ -38,12 +38,18 @@ typedef struct {
     uint32_t timeout_ms;
 } bunny_wifi_config_t;
 
+/* Configuración de seguridad */
+typedef struct {
+    const char *auth_token;
+} bunny_security_config_t;
+
 /* Configuración completa del dispositivo */
 typedef struct {
     bunny_device_info_t      device;
     bunny_discovery_config_t discovery;
     bunny_webhook_config_t   webhook;
     bunny_wifi_config_t      wifi;
+    bunny_security_config_t  security;
 } bunny_config_t;
 
 void bunny_config_load(void);

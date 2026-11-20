@@ -33,7 +33,7 @@ logging.basicConfig(
 logger = logging.getLogger("bcp_client")
 
 
-async def perform_handshake(ws, engine_id: str, protocol_version: str = "0.1.0") -> dict:
+async def perform_handshake(ws, engine_id: str, protocol_version: str = "0.1.0", auth_token: str | None = None) -> dict:
     """Envía handshake_init y espera handshake_ack y capabilities_manifest."""
     msg = {
         "type": "handshake_init",
@@ -43,6 +43,9 @@ async def perform_handshake(ws, engine_id: str, protocol_version: str = "0.1.0")
             "supported_kinds": ["sensor", "command", "event", "state"]
         }
     }
+    if auth_token:
+        msg["auth_token"] = auth_token
+
     logger.info(f"-> Enviando handshake_init (engine_id={engine_id})...")
     await ws.send(json.dumps(msg))
 
@@ -133,7 +136,7 @@ async def client_session(args):
 
         # 1. Handshake BCP
         if not args.skip_handshake:
-            await perform_handshake(ws, engine_id=args.engine_id)
+            await perform_handshake(ws, engine_id=args.engine_id, auth_token=args.token)
 
         # 2. Frame PING si se solicitó
         if args.ping:
@@ -204,6 +207,7 @@ Ejemplos de uso:
     parser.add_argument("--port", type=int, default=8080, help="Puerto del webhook WebSocket (default: 8080)")
     parser.add_argument("--path", default="/bunny", help="Ruta del WebSocket (default: /bunny)")
     parser.add_argument("--engine-id", default="engine-test-01", help="Identificador del motor (default: engine-test-01)")
+    parser.add_argument("--token", help="Token de autenticación para handshake BCP (S01-03)")
     parser.add_argument("--skip-handshake", action="store_true", help="Omitir el handshake de aplicación BCP")
     parser.add_argument("--heartbeat", action="store_true", help="Enviar un heartbeat de prueba")
     parser.add_argument("--heartbeat-interval", type=float, default=5.0, help="Intervalo en segundos entre heartbeats (default: 5.0)")

@@ -26,6 +26,9 @@
     "path": "/bunny",
     "session_timeout_ms": 15000
   },
+  "security": {
+    "auth_token": ""
+  },
   "capabilities": {
     "sensors": [],
     "commands": [],

@@ -73,6 +73,7 @@ Dirección: Motor -> ESP32
   "type": "handshake_init",
   "engine_id": "engine-main-01",
   "protocol_version": "0.1.0",
+  "auth_token": "token_secreto_configurado",
   "capabilities": {
     "supports_async": true,
     "supports_ack": true
@@ -80,18 +81,20 @@ Dirección: Motor -> ESP32
 }
 ```
 
-### 5.1 Campos obligatorios
+### 5.1 Campos obligatorios y autenticación
 
 - `type` MUST ser `handshake_init`.
 - `engine_id` MUST ser string no vacío y estable para la instancia del motor.
 - `protocol_version` MUST ser string y coincidir con la versión soportada por el dispositivo (actual: `0.1.0`).
 - `capabilities` MUST existir y MUST ser objeto JSON.
+- `auth_token`: Si el dispositivo tiene configurado un token en `security.auth_token` (`config/device.json`), el campo `auth_token` MUST incluir el token secreto idéntico (longitud máxima soportada: 127 caracteres). Si el token en el dispositivo está vacío (modo desarrollo), el campo es opcional.
+- **Advertencia de transporte**: En `ws://`, `auth_token` viaja en texto plano; opere únicamente en redes Wi-Fi protegidas (WPA2/WPA3).
 
 ### 5.2 Recomendaciones de implementación
 
 - `engine_id` SHOULD incluir entorno o nodo para trazabilidad (ejemplo: `engine-prod-node-a`).
 - `protocol_version` SHOULD centralizarse en una constante para evitar divergencia de código.
-- El motor SHOULD loggear el payload enviado (sin secretos) para auditoría.
+- El motor SHOULD loggear el payload enviado (censurando o enmascarando `auth_token`) para auditoría.
 
 ---
 
@@ -127,10 +130,16 @@ Dirección: ESP32 -> Motor
 ```json
 {
   "type": "handshake_error",
-  "error_code": "PROTOCOL_MISMATCH",
-  "message": "unsupported protocol_version"
+  "error_code": "AUTH_FAILED",
+  "message": "authentication token invalid or missing"
 }
 ```
+
+Códigos comunes:
+- `AUTH_FAILED`: Token ausente o incorrecto.
+- `PROTOCOL_MISMATCH`: Versión incompatible.
+- `MISSING_FIELDS`: Faltan campos requeridos.
+- `INVALID_TYPE`: Tipo de mensaje inesperado.
 
 Acción del motor:
 

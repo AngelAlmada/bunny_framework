@@ -68,6 +68,10 @@ static const char *TAG = "bunny_config";
 #define BUNNY_SESSION_TIMEOUT_MS 15000
 #endif
 
+#ifndef BUNNY_SECURITY_AUTH_TOKEN
+#define BUNNY_SECURITY_AUTH_TOKEN ""
+#endif
+
 /* Valores por defecto — se sobreescribirán al parsear device.json */
 static bunny_config_t s_config = {
     .device = {
@@ -93,6 +97,9 @@ static bunny_config_t s_config = {
         .auth_type   = BUNNY_WIFI_AUTH_TYPE,
         .max_retries = BUNNY_WIFI_MAX_RETRIES,
         .timeout_ms  = BUNNY_WIFI_TIMEOUT_MS,
+    },
+    .security = {
+        .auth_token = BUNNY_SECURITY_AUTH_TOKEN,
     },
 };
 
