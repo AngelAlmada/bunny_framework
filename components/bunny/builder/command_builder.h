@@ -74,8 +74,9 @@ namespace bunny
         /** Overload for simple parameter-less actions (void()) */
         CommandCapability *execute(std::function<void()> action_fn)
         {
-            return execute([action_fn](const Params &) {
+            return execute([action_fn](const Params &) -> bool {
                 if (action_fn) action_fn();
+                return true;
             });
         }
 

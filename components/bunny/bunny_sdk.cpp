@@ -205,7 +205,11 @@ double BunnySDK::read(const char* sensor_name) {
 bool BunnySDK::set_state(const char* name, const char* value) {
     auto* cap = Registry::instance().find(name, CapabilityKind::STATE);
     if (cap) {
-        static_cast<StateCapability*>(cap)->set(value);
+        auto* state = static_cast<StateCapability*>(cap);
+        if (!state->has_setter()) {
+            return false;
+        }
+        state->set(value);
         return true;
     }
     return false;

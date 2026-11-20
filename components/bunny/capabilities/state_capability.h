@@ -40,6 +40,7 @@ public:
     Type        state_type()          const { return _state_type; }
     const char* get()                 const;
     void        set(const char* val)  const;
+    bool        has_setter()          const { return _set_fn != nullptr; }
 
 private:
     const char* _name;

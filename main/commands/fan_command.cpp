@@ -1,19 +1,15 @@
-
 #include "bunny.h"
-#include <cstring>
+#include "../states/fan_state.h"
 
 /**
  * Fan Command — Control del relé del ventilador
  *
  * Vinculación directa y tipada con Designated Initializers y contrato normalizado.
+ * Valida "ON"/"OFF" mediante apply_fan_state() retornando false ante valores inválidos.
  */
 
-static constexpr int FAN_PIN = 15;
-
-static void cmd_set_fan_state(const char* state) {
-    pin_mode(FAN_PIN, OUTPUT, "fan_relay");
-    digital_write(FAN_PIN, strcmp(state, "ON") == 0 ? HIGH : LOW);
-    Bunny.set_state("fanState", state);
+static bool cmd_set_fan_state(const char* state) {
+    return apply_fan_state(state);
 }
 
 BUNNY_COMMAND(fan_commands) {
@@ -27,6 +23,3 @@ BUNNY_COMMAND(fan_commands) {
         .returns     = VOID
     });
 }
-
-
-

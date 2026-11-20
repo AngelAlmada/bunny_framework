@@ -76,7 +76,11 @@ char* Dispatcher::dispatch_command(const JsonDocument& in,
     std::vector<std::string> value_storage;
     TypeConverter::json_to_params(params_obj, runtime_params, key_storage, value_storage);
 
-    command->execute(runtime_params);
+    if (!command->execute(runtime_params)) {
+        return BcpEnvelope::build_error_message(inbound_message_id, instance_id, step_id,
+                                                "INVALID_PARAMS", "validation",
+                                                "Command execution rejected invalid parameter values", false);
+    }
 
     if (!await_response) {
         return nullptr;
@@ -130,6 +134,12 @@ char* Dispatcher::dispatch_set_state_command(const JsonDocument& in,
     }
 
     auto* state = static_cast<bunny::StateCapability*>(cap);
+
+    if (!state->has_setter()) {
+        return BcpEnvelope::build_error_message(inbound_message_id, instance_id, step_id,
+                                                "INVALID_PARAMS", "validation",
+                                                "State is read-only (no setter registered)", false);
+    }
 
     if (!TypeConverter::validate_param_type(val_var, state->state_type())) {
         return BcpEnvelope::build_error_message(inbound_message_id, instance_id, step_id,

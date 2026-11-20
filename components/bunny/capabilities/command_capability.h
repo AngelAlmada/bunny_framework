@@ -48,21 +48,25 @@ private:
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-using CommandExecuteFn = std::function<void(const Params&)>;
+using CommandExecuteFn = std::function<bool(const Params&)>;
 
 /**
  * CommandCapability — declares an action-executing capability.
  *
  * The execute hook is called when the motor de procesos sends a command message.
  * The lambda receives the typed Params and performs ONLY hardware actions.
+ * Returns true on successful execution, false if parameters or state are invalid.
  *
  * Example:
  *   Bunny.command("setFanState")
  *        .description("Turn fan ON or OFF")
  *        .param("state", STRING, "ON or OFF")
  *        .affects("fanState")
- *        .execute([](const Params& p) {
- *            gpio_set_level(FAN_PIN, p.get_string("state") == "ON" ? 1 : 0);
+ *        .execute([](const Params& p) -> bool {
+ *            const char* st = p.get_string("state");
+ *            if (strcmp(st, "ON") != 0 && strcmp(st, "OFF") != 0) return false;
+ *            gpio_set_level(FAN_PIN, strcmp(st, "ON") == 0 ? 1 : 0);
+ *            return true;
  *        });
  */
 class CommandCapability final : public ICapability {
@@ -74,8 +78,8 @@ public:
     const Metadata& metadata() const override { return _meta; }
     size_t          serialize(char* buf, size_t len) const override;
 
-    /** Invoke the execute hook with the provided runtime parameters. */
-    void execute(const Params& p) const;
+    /** Invoke the execute hook with the provided runtime parameters. Returns false if rejected. */
+    bool execute(const Params& p) const;
 
 private:
     const char*      _name;

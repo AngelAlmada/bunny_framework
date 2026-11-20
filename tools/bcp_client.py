@@ -62,8 +62,10 @@ async def perform_handshake(ws, engine_id: str, protocol_version: str = "0.1.0",
     # El firmware envía inmediatamente el manifiesto de capacidades
     manifest_raw = await ws.recv()
     manifest = json.loads(manifest_raw)
+    caps = manifest.get('capabilities', {})
+    total_caps = sum(len(v) for v in caps.values()) if isinstance(caps, dict) else len(caps)
     logger.info(f"<- Manifiesto recibido: device_id={manifest.get('device_id')}, "
-                f"capacidades={len(manifest.get('capabilities', []))}")
+                f"capacidades={total_caps}")
     return manifest
 
 

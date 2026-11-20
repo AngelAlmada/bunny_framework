@@ -69,8 +69,9 @@ bool Params::get_first_bool() const {
 CommandCapability::CommandCapability(const char* name, const Metadata& meta, CommandExecuteFn exec_fn)
     : _name(name), _meta(meta), _exec_fn(std::move(exec_fn)) {}
 
-void CommandCapability::execute(const Params& p) const {
-    if (_exec_fn) _exec_fn(p);
+bool CommandCapability::execute(const Params& p) const {
+    if (_exec_fn) return _exec_fn(p);
+    return true;
 }
 
 size_t CommandCapability::serialize(char* buf, size_t len) const {
