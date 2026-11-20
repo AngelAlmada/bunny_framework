@@ -72,6 +72,12 @@ public:
     /** Read the current value of a named sensor. */
     double read(const char* sensor_name);
 
+    /** Update a named state variable. Returns true if found and set. */
+    bool   set_state(const char* name, const char* value);
+
+    /** Get the current value of a named state variable. */
+    const char* get_state(const char* name);
+
     // ── Direct Driver Binding con Metadatos para LLMs ───────────────────────
     void bind(const char* name, void(*fn)(const Params&), const char* desc = nullptr) {
         auto b = command(name);

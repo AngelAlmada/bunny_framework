@@ -202,6 +202,21 @@ double BunnySDK::read(const char* sensor_name) {
     return 0.0;
 }
 
+bool BunnySDK::set_state(const char* name, const char* value) {
+    auto* cap = Registry::instance().find(name, CapabilityKind::STATE);
+    if (cap) {
+        static_cast<StateCapability*>(cap)->set(value);
+        return true;
+    }
+    return false;
+}
+
+const char* BunnySDK::get_state(const char* name) {
+    auto* cap = Registry::instance().find(name, CapabilityKind::STATE);
+    if (cap) return static_cast<StateCapability*>(cap)->get();
+    return nullptr;
+}
+
 } // namespace bunny
 
 // ── Global singleton reference ────────────────────────────────────────────────
