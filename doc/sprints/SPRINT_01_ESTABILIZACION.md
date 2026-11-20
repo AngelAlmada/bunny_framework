@@ -71,7 +71,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 | S01-11 | Dejar de versionar artefactos de build | Baja | S01-10 | PENDIENTE |
 | S01-12 | Eliminar la duplicación del driver de display | Baja | S01-11 | PENDIENTE |
 | S01-13 | Unificar las sobrecargas de `Bunny.bind(...)` | Baja | S01-06 | PENDIENTE |
-| S01-14 | El firmware no registra capacidades (manifiesto vacío) | Crítica | — | EN_REVISION |
+| S01-14 | El firmware no registra capacidades (manifiesto vacío) | Crítica | — | APROBADO |
 
 > El orden está pensado para que primero se cierre lo peligroso (seguridad, bloqueos en campo), luego se construya una red de tests (S01-06), y después se hagan los cambios internos con esa red de seguridad.
 
