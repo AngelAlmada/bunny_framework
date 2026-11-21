@@ -23,7 +23,8 @@ Términos clave: [GLOSARIO.md](GLOSARIO.md)
 11. [Protocolo de Comunicación](#protocolo-de-comunicación)
 12. [Ejemplos Completos](#ejemplos-completos)
 13. [Patrones y Anti-patrones](#patrones-y-anti-patrones)
-14. [Glosario de términos](#glosario-de-términos)
+14. [Cómo correr los tests de host](#cómo-correr-los-tests-de-host)
+15. [Glosario de términos](#glosario-de-términos)
 
 ---
 
@@ -765,6 +766,42 @@ idf.py -p /dev/ttyUSB0 monitor
 
 # Limpiar
 idf.py fullclean
+```
+
+---
+
+## Cómo correr los tests de host
+
+Bunny Framework incluye una suite de tests unitarios y de integración de protocolo para host (Windows / Linux / macOS), que compila el código C++ real de `protocol/`, `runtime/`, `registry/` y `capabilities/` sin requerir hardware ESP32 ni la toolchain de ESP-IDF.
+
+### Requisitos en Windows
+- Compilador C++17: MSVC (`cl.exe` desde Visual Studio 2022 o Developer Command Prompt) o MinGW (`g++`).
+- CMake 3.16+.
+- Generador Ninja o Visual Studio Generators.
+
+### Ejecución directa con CMake y CTest
+
+Desde la raíz del repositorio, en una consola con el entorno del compilador cargado (por ejemplo, tras ejecutar `vcvarsall.bat x64` en Windows):
+
+```bash
+# 1. Configurar
+cmake -S components/bunny/test/host -B build-host -G Ninja
+
+# 2. Compilar
+cmake --build build-host
+
+# 3. Ejecutar suite de pruebas con CTest
+ctest --test-dir build-host --output-on-failure
+```
+
+También es posible ejecutar el binario directamente para ver la salida detallada de cada test case:
+```bash
+./build-host/bunny_host_tests.exe
+```
+
+O utilizando el helper en Python:
+```bash
+python tools/run_host_tests.py
 ```
 
 ---
