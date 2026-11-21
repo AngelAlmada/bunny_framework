@@ -2,12 +2,17 @@
 
 #include <iostream>
 #include <string>
-#include <cassert>
+#include <cmath>
 
 namespace bunny_test {
 
 inline int g_tests_passed = 0;
 inline int g_tests_failed = 0;
+
+inline void reset_counts() {
+    g_tests_passed = 0;
+    g_tests_failed = 0;
+}
 
 #define TEST_CASE(name) void name()
 
@@ -26,6 +31,16 @@ inline int g_tests_failed = 0;
 #define ASSERT_EQ(a, b) \
     do { \
         if ((a) == (b)) { \
+            ++bunny_test::g_tests_passed; \
+        } else { \
+            ++bunny_test::g_tests_failed; \
+            std::cerr << "  ❌ FAIL: " #a " == " #b " (Actual: " << (a) << " vs " << (b) << ") at " << __FILE__ << ":" << __LINE__ << std::endl; \
+        } \
+    } while (0)
+
+#define ASSERT_DOUBLE_EQ(a, b) \
+    do { \
+        if (std::abs((a) - (b)) < 0.0001) { \
             ++bunny_test::g_tests_passed; \
         } else { \
             ++bunny_test::g_tests_failed; \

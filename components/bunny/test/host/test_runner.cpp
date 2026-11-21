@@ -5,11 +5,12 @@ void run_dedup_tests();
 void run_type_converter_tests();
 void run_bcp_envelope_tests();
 void run_protocol_tests();
+void run_dispatcher_tests();
 
 int main()
 {
     std::cout << "========================================" << std::endl;
-    std::cout << "🐇 Bunny Framework - Protocol Test Suite" << std::endl;
+    std::cout << "🐇 Bunny Framework - Host Test Suite" << std::endl;
     std::cout << "========================================" << std::endl << std::endl;
 
     std::cout << "--- 1. DedupCache Unit Tests ---" << std::endl;
@@ -24,8 +25,12 @@ int main()
     run_bcp_envelope_tests();
     std::cout << std::endl;
 
-    std::cout << "--- 4. Protocol Dispatcher End-to-End Tests ---" << std::endl;
+    std::cout << "--- 4. Protocol End-to-End Tests ---" << std::endl;
     run_protocol_tests();
+    std::cout << std::endl;
+
+    std::cout << "--- 5. Dispatcher & setState Tests ---" << std::endl;
+    run_dispatcher_tests();
     std::cout << std::endl;
 
     std::cout << "========================================" << std::endl;

@@ -34,3 +34,6 @@ dist/
 # Device configuration (contains local credentials)
 config/device.json
 
+# Host test build artifacts
+build-host/
+

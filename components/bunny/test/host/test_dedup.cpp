@@ -1,5 +1,6 @@
 #include "test_framework.h"
-#include "../dedup_cache.h"
+#include "protocol/dedup_cache.h"
+#include <string>
 
 TEST_CASE(test_dedup_initial_state)
 {
