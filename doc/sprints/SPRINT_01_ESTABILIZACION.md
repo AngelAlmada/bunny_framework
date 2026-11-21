@@ -65,7 +65,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 | S01-05 | Inicializar el sensor de movimiento (`motion_detected`) | Media | S01-02 | APROBADO (HW → S02-06) |
 | S01-06 | Tests de host reales para protocolo y dispatcher | Alta | S01-04 | APROBADO |
 | S01-07 | Errores visibles al llenar el Registry y al truncar el manifiesto | Media | S01-06 | APROBADO |
-| S01-08 | Deduplicación idempotente (reenviar respuesta original) | Media | S01-06 | PENDIENTE |
+| S01-08 | Deduplicación idempotente (reenviar respuesta original) | Media | S01-06 | EN_PROGRESO |
 | S01-09 | Reemplazar JSON manual de `network.c` por ArduinoJson | Media | S01-03, S01-06 | PENDIENTE |
 | S01-10 | Convertir LovyanGFX en submódulo de git | Media | — | PENDIENTE |
 | S01-11 | Dejar de versionar artefactos de build | Baja | S01-10 | PENDIENTE |
