@@ -11,6 +11,8 @@ inline int g_tests_failed = 0;
 
 extern size_t g_alloc_count;
 extern size_t g_dealloc_count;
+extern size_t g_protocol_malloc_count;
+extern size_t g_protocol_free_count;
 
 inline void reset_counts() {
     g_tests_passed = 0;

@@ -89,9 +89,9 @@ async def send_heartbeat(ws, correlation_id: str | None = None) -> dict:
         return resp
 
 
-async def send_command(ws, method: str, params: dict | None = None) -> dict:
+async def send_command(ws, method: str, params: dict | None = None, message_id: str | None = None) -> tuple[dict, str]:
     """Envía un mensaje COMMAND según especificación BCP."""
-    msg_id = f"cmd-{uuid.uuid4().hex[:8]}"
+    msg_id = message_id or f"cmd-{uuid.uuid4().hex[:8]}"
     msg = {
         "type": "COMMAND",
         "messageId": msg_id,
@@ -100,17 +100,18 @@ async def send_command(ws, method: str, params: dict | None = None) -> dict:
             "params": params or {},
         },
     }
-    logger.info(f"-> Enviando COMMAND: method={method}, params={params}...")
+    logger.info(f"-> Enviando COMMAND (messageId={msg_id}): method={method}, params={params}...")
     await ws.send(json.dumps(msg))
     resp_raw = await ws.recv()
     resp = json.loads(resp_raw)
     logger.info(f"<- Respuesta COMMAND: {resp}")
-    return resp
+    logger.info(f"<- Respuesta cruda: {resp_raw}")
+    return resp, resp_raw
 
 
-async def send_request(ws, method: str) -> dict:
+async def send_request(ws, method: str, message_id: str | None = None) -> tuple[dict, str]:
     """Envía un mensaje REQUEST según especificación BCP."""
-    msg_id = f"req-{uuid.uuid4().hex[:8]}"
+    msg_id = message_id or f"req-{uuid.uuid4().hex[:8]}"
     msg = {
         "type": "REQUEST",
         "messageId": msg_id,
@@ -118,12 +119,13 @@ async def send_request(ws, method: str) -> dict:
             "method": method,
         },
     }
-    logger.info(f"-> Enviando REQUEST: method={method}...")
+    logger.info(f"-> Enviando REQUEST (messageId={msg_id}): method={method}...")
     await ws.send(json.dumps(msg))
     resp_raw = await ws.recv()
     resp = json.loads(resp_raw)
     logger.info(f"<- Respuesta REQUEST: {resp}")
-    return resp
+    logger.info(f"<- Respuesta cruda: {resp_raw}")
+    return resp, resp_raw
 
 
 async def send_ws_ping(ws, payload: bytes = b"bunny-ping") -> float:
@@ -153,9 +155,13 @@ async def client_session(args):
             await send_ws_ping(ws)
 
         # 3. Comandos o Requests si se solicitaron
+        repeat_count = max(1, args.repeat)
         if args.command:
             params = json.loads(args.params) if args.params else {}
-            await send_command(ws, method=args.command, params=params)
+            for r in range(repeat_count):
+                if repeat_count > 1:
+                    logger.info(f"--- Repetición {r + 1}/{repeat_count} de COMMAND ---")
+                await send_command(ws, method=args.command, params=params, message_id=args.message_id)
 
         if args.set_state:
             val = args.set_value if args.set_value is not None else ""
@@ -163,13 +169,22 @@ async def client_session(args):
                 parsed_val = json.loads(val)
             except (json.JSONDecodeError, TypeError):
                 parsed_val = val
-            await send_command(ws, method=f"setState:{args.set_state}", params={"value": parsed_val})
+            for r in range(repeat_count):
+                if repeat_count > 1:
+                    logger.info(f"--- Repetición {r + 1}/{repeat_count} de setState ---")
+                await send_command(ws, method=f"setState:{args.set_state}", params={"value": parsed_val}, message_id=args.message_id)
 
         if args.request:
-            await send_request(ws, method=args.request)
+            for r in range(repeat_count):
+                if repeat_count > 1:
+                    logger.info(f"--- Repetición {r + 1}/{repeat_count} de REQUEST ---")
+                await send_request(ws, method=args.request, message_id=args.message_id)
 
         if args.get_state:
-            await send_request(ws, method=f"getState:{args.get_state}")
+            for r in range(repeat_count):
+                if repeat_count > 1:
+                    logger.info(f"--- Repetición {r + 1}/{repeat_count} de getState ---")
+                await send_request(ws, method=f"getState:{args.get_state}", message_id=args.message_id)
 
         # 4. Heartbeats periódicos por duración indicada
         if args.duration > 0 or args.heartbeat:
@@ -251,6 +266,8 @@ Ejemplos de uso:
     parser.add_argument("--ping", action="store_true", help="Enviar un frame de control PING y esperar PONG")
     parser.add_argument("--command", help="Nombre del método del comando a ejecutar")
     parser.add_argument("--params", help="Parámetros del comando en formato JSON string")
+    parser.add_argument("--message-id", help="Identificador messageId fijo para pruebas de idempotencia")
+    parser.add_argument("--repeat", type=int, default=1, help="Número de veces a enviar la petición con el mismo messageId (default: 1)")
     parser.add_argument("--set-state", help="Nombre del estado a escribir vía setState:<name>")
     parser.add_argument("--set-value", help="Valor a escribir en el estado")
     parser.add_argument("--request", help="Nombre del método del request a consultar (ej. getState:fanState)")

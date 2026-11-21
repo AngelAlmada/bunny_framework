@@ -944,8 +944,14 @@ Mapeo a codigo actual: [PENDIENTE DE DEFINIR] (no hay errores estructurados en w
 
 ### 6.10 Casos limite
 
-- solicitud duplicada con mismo `correlation_id`: MUST ser idempotente o rechazada explicitamente. [PENDIENTE DE DEFINIR]
-- respuesta tardia tras reconexion: motor MUST descartarla si correlation ya expiro.
+- Solicitud duplicada con mismo `messageId`: El dispositivo **MUST** garantizar idempotencia en mensajes entrantes (`COMMAND` y `REQUEST`) mediante una caché de deduplicación circular (ventana de 16 entradas).
+  - Si una solicitud entrante tiene un `messageId` ya procesado en la ventana activa:
+    - Si el mensaje original fue procesado con éxito o error y su respuesta serializada no excedió el límite de caché (512 bytes), el dispositivo reenvía **la misma respuesta original idéntica** byte a byte (mismos campos, `messageId` de respuesta y timestamp originales). La acción o comando no vuelve a ejecutarse.
+    - Si el mensaje original se ejecutó con `"awaitResponse": false`, el dispositivo no re-ejecuta la acción y no emite respuesta.
+    - Si la respuesta original serializada excedió el límite de almacenamiento de la caché (512 bytes), el dispositivo no vuelve a ejecutar la acción y responde con error estructurado `DUPLICATE_MSG` (`"Message already executed, but response exceeded cache limit (512 B)"`).
+  - La caché de deduplicación persiste a través de desconexiones y reconexiones de la sesión WebSocket para proteger la idempotencia ante reintentos del motor tras caídas de enlace.
+  - La memoria de la caché está acotada estáticamente (16 entradas de hasta 512 bytes de respuesta por entrada, ~9.2 KB en BSS).
+- Respuesta tardia tras reconexion: motor MUST descartarla si correlation ya expiro.
 
 ### 6.11 Timeouts
 

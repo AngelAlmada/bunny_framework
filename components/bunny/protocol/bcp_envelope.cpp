@@ -10,6 +10,12 @@
 #include <cstring>
 #include <sys/time.h>
 
+#ifdef BUNNY_HOST_TEST
+namespace bunny_test {
+    extern size_t g_protocol_malloc_count;
+}
+#endif
+
 namespace bunny {
 
 uint64_t BcpEnvelope::uptime_ms()
@@ -63,6 +69,9 @@ char* BcpEnvelope::serialize_doc(const JsonDocument& doc)
     if (!out) {
         return nullptr;
     }
+#ifdef BUNNY_HOST_TEST
+    ++bunny_test::g_protocol_malloc_count;
+#endif
 
     size_t written = serializeJson(doc, out, len + 1U);
     out[written] = '\0';

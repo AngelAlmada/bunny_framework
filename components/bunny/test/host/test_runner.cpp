@@ -6,6 +6,8 @@
 namespace bunny_test {
     size_t g_alloc_count = 0;
     size_t g_dealloc_count = 0;
+    size_t g_protocol_malloc_count = 0;
+    size_t g_protocol_free_count = 0;
 }
 
 void* operator new(size_t size) {

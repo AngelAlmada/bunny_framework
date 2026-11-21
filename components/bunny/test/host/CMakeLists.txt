@@ -4,6 +4,8 @@ project(BunnyHostTests C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+add_compile_definitions(BUNNY_HOST_TEST=1)
+
 if(MSVC)
     add_compile_definitions(
         _CRT_SECURE_NO_WARNINGS

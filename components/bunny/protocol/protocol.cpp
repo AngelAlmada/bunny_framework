@@ -10,6 +10,13 @@
 #include <cstdlib>
 #include <cstring>
 
+#ifdef BUNNY_HOST_TEST
+namespace bunny_test {
+    extern size_t g_protocol_malloc_count;
+    extern size_t g_protocol_free_count;
+}
+#endif
+
 namespace {
 
 static const char* TAG = "bunny_protocol";
@@ -56,31 +63,54 @@ char* bunny_protocol_handle_incoming(const char* incoming_json)
                                                        "Envelope requires type, messageId and payload object", false);
     }
 
-    if (s_dedup_cache.is_duplicate(inbound_message_id)) {
+    const auto* cached = s_dedup_cache.find(inbound_message_id);
+    if (cached) {
+        if (cached->await_response_false) {
+            return nullptr;
+        }
+        if (cached->has_response) {
+            size_t resp_len = strlen(cached->response);
+            char* copy = (char*)malloc(resp_len + 1U);
+            if (copy) {
+#ifdef BUNNY_HOST_TEST
+                ++bunny_test::g_protocol_malloc_count;
+#endif
+                memcpy(copy, cached->response, resp_len + 1U);
+            }
+            return copy;
+        }
         return bunny::BcpEnvelope::build_error_message(inbound_message_id, instance_id, step_id,
                                                        "DUPLICATE_MSG", "protocol",
-                                                       "MessageId already processed", false);
+                                                       "Message already executed, but response exceeded cache limit (512 B)", false);
     }
 
-    s_dedup_cache.remember(inbound_message_id);
+    bool is_await_false = false;
+    if (payload_v.is<JsonObjectConst>() && payload_v["awaitResponse"].is<bool>()) {
+        is_await_false = !payload_v["awaitResponse"].as<bool>();
+    }
 
     const char* type = type_v.as<const char*>();
+    char* response = nullptr;
     if (strcmp(type, "COMMAND") == 0) {
-        return bunny::Dispatcher::dispatch_command(in, inbound_message_id, instance_id, step_id);
+        response = bunny::Dispatcher::dispatch_command(in, inbound_message_id, instance_id, step_id);
+    } else if (strcmp(type, "REQUEST") == 0) {
+        response = bunny::Dispatcher::dispatch_request(in, inbound_message_id, instance_id, step_id);
+    } else {
+        return bunny::BcpEnvelope::build_error_message(inbound_message_id, instance_id, step_id,
+                                                       "PARSE_ERROR", "protocol",
+                                                       "Unsupported message type for inbound dispatcher", false);
     }
 
-    if (strcmp(type, "REQUEST") == 0) {
-        return bunny::Dispatcher::dispatch_request(in, inbound_message_id, instance_id, step_id);
-    }
-
-    return bunny::BcpEnvelope::build_error_message(inbound_message_id, instance_id, step_id,
-                                                   "PARSE_ERROR", "protocol",
-                                                   "Unsupported message type for inbound dispatcher", false);
+    s_dedup_cache.remember(inbound_message_id, response, is_await_false);
+    return response;
 }
 
 void bunny_protocol_free_message(char* message_json)
 {
     if (message_json) {
+#ifdef BUNNY_HOST_TEST
+        ++bunny_test::g_protocol_free_count;
+#endif
         free(message_json);
     }
 }
