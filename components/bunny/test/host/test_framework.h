@@ -9,6 +9,9 @@ namespace bunny_test {
 inline int g_tests_passed = 0;
 inline int g_tests_failed = 0;
 
+extern size_t g_alloc_count;
+extern size_t g_dealloc_count;
+
 inline void reset_counts() {
     g_tests_passed = 0;
     g_tests_failed = 0;

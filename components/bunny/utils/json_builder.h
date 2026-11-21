@@ -122,10 +122,7 @@ namespace bunny::json
         }
 
         // returns
-        if (m.returns_type != Type::VOID)
-        {
-            append_json_string_field(buf, len, pos, "returns", type_name(m.returns_type), pos > 0, truncated);
-        }
+        append_json_string_field(buf, len, pos, "returns", type_name(m.returns_type), pos > 0, truncated);
 
         // params
         if (m.param_count > 0)

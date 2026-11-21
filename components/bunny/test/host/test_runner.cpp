@@ -1,5 +1,54 @@
 #include "test_framework.h"
 #include <iostream>
+#include <new>
+#include <cstdlib>
+
+namespace bunny_test {
+    size_t g_alloc_count = 0;
+    size_t g_dealloc_count = 0;
+}
+
+void* operator new(size_t size) {
+    ++bunny_test::g_alloc_count;
+    void* p = std::malloc(size);
+    if (!p) throw std::bad_alloc();
+    return p;
+}
+
+void operator delete(void* p) noexcept {
+    if (p) {
+        ++bunny_test::g_dealloc_count;
+        std::free(p);
+    }
+}
+
+void operator delete(void* p, size_t) noexcept {
+    if (p) {
+        ++bunny_test::g_dealloc_count;
+        std::free(p);
+    }
+}
+
+void* operator new[](size_t size) {
+    ++bunny_test::g_alloc_count;
+    void* p = std::malloc(size);
+    if (!p) throw std::bad_alloc();
+    return p;
+}
+
+void operator delete[](void* p) noexcept {
+    if (p) {
+        ++bunny_test::g_dealloc_count;
+        std::free(p);
+    }
+}
+
+void operator delete[](void* p, size_t) noexcept {
+    if (p) {
+        ++bunny_test::g_dealloc_count;
+        std::free(p);
+    }
+}
 
 void run_dedup_tests();
 void run_type_converter_tests();
