@@ -274,15 +274,24 @@ struct Metadata {
 ### Límites (todos configurables en el .h)
 
 ```cpp
-static constexpr size_t MAX_PARAMS  = 8;      // Máximo 8 parámetros por capacidad
-static constexpr size_t MAX_TAGS    = 8;      // Máximo 8 tags
-static constexpr size_t MAX_AFFECTS = 8;      // Máximo 8 afectaciones
+static constexpr size_t MAX_CAPABILITIES = 32;     // Máximo 32 capacidades registradas en el Registry
+static constexpr size_t MAX_PARAMS       = 8;      // Máximo 8 parámetros por capacidad
+static constexpr size_t MAX_TAGS         = 8;      // Máximo 8 tags
+static constexpr size_t MAX_AFFECTS      = 8;      // Máximo 8 afectaciones
 ```
 
 Estos límites existen para:
-- **ESP32 es memoria limitada**: No queremos arrays dinámicos.
+- **ESP32 es memoria limitada**: No queremos arrays dinámicos en el arranque crítico.
 - **Simplicidad**: Si necesitas más, probablemente necesitas refactorizar.
 - **Previsibilidad**: Tamaños conocidos en compile-time.
+
+#### Gestión estricta de límites y errores visibles
+
+1. **Registry Lleno (`MAX_CAPABILITIES = 32`):**
+   Si se intenta registrar más de 32 capacidades, `Registry::register_capability` emite un error con `ESP_LOGE("bunny_registry", "Registry full...")` y retorna `false`. Los builders (`SensorBuilder`, `CommandBuilder`, `EventBuilder`, `StateBuilder`) detectan este rechazo, liberan inmediatamente la memoria asignada con `delete cap` y retornan `nullptr`. El firmware o test no sufre memory leaks y el fallo queda claramente registrado en los logs del sistema.
+
+2. **Límites de Parámetros, Tags y Afectaciones (`MAX_PARAMS`, `MAX_TAGS`, `MAX_AFFECTS`):**
+   Si se encadenan más de 8 elementos en los builders (p. ej. un noveno `.param()`, `.tag()` o `.affects()`), los builders **no los ignoran en silencio**: emiten un log de error `ESP_LOGE("bunny_builder", ...)` con el nombre de la capacidad y el elemento descartado, truncando de manera segura el array al límite máximo permitido (8).
 
 ### Cómo rellenar metadata
 
@@ -669,6 +678,17 @@ El Registry combina todos en un [manifest de capacidades](GLOSARIO.md#term-manif
   "states": [...]
 }
 ```
+
+### Robustez y Protección de Buffer en la Serialización
+
+1. **Ruta rápida en Stack y Fallback en Heap (512 B / 4096 B):**
+   Para capacidades habituales, la serialización individual utiliza un buffer en stack de 512 bytes sin costo de asignación dinámica. Si una capacidad contiene descripciones largas o múltiples parámetros y supera los 512 bytes, el serializador conmuta automáticamente a una reserva dinámica en heap de hasta 4096 bytes. Si excede los 4096 bytes, la capacidad es descartada emitiendo `ESP_LOGE`.
+
+2. **Omisión limpia ante saturación del manifiesto:**
+   El buffer global del manifiesto (`network.c`) tiene un tamaño asignado de 8192 bytes. Durante la construcción del JSON completo, si una capacidad no cabe en el espacio restante del buffer manteniendo un margen de seguridad para los cierres sintácticos (`]`, `}`), la capacidad se omite limpiamente registrando `ESP_LOGE`. La serialización resultante **nunca produce JSON malformado ni truncado**, garantizando siempre una estructura JSON válida (`{...}`).
+
+3. **Escapado de caracteres especiales y nombres largos:**
+   Todos los nombres de capacidad y campos textuales se procesan con `append_json_escaped`, soportando nombres de longitud arbitraria (>64 caracteres) y escapando comillas dobles (`\"`), barras invertidas (`\\`) y caracteres de control sin depender de buffers fijos intermedios (`tmp[64]`).
 
 ---
 

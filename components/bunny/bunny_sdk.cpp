@@ -9,45 +9,11 @@
 #include <cstdio>
 #include <cstring>
 
-// ── Builder .build() / .execute() implementations ────────────────────────────
-// Placed here so all builders share one translation unit and avoid link issues.
-
 namespace bunny {
 
 static const char* TAG = "bunny";
 
-// SensorBuilder
-SensorCapability* SensorBuilder::build(SensorReadFn read_fn) {
-    auto* cap = new SensorCapability(_name, _meta, std::move(read_fn));
-    Registry::instance().register_capability(cap);
-    return cap;
-}
-
-// CommandBuilder
-CommandCapability* CommandBuilder::execute_impl(CommandExecuteFn exec_fn) {
-    auto* cap = new CommandCapability(_name, _meta, std::move(exec_fn));
-    Registry::instance().register_capability(cap);
-    return cap;
-}
-
-CommandCapability* CommandBuilder::execute(CommandExecuteFn exec_fn) {
-    return execute_impl(std::move(exec_fn));
-}
-
-// EventBuilder
-EventCapability* EventBuilder::build(EventEmitFn on_emit) {
-    auto* cap = new EventCapability(_name, _meta, std::move(on_emit));
-    Registry::instance().register_capability(cap);
-    return cap;
-}
-
-// StateBuilder
-StateCapability* StateBuilder::build(StateGetFn get_fn, StateSetFn set_fn) {
-    auto* cap = new StateCapability(_name, _meta, _state_type,
-                                    std::move(get_fn), std::move(set_fn));
-    Registry::instance().register_capability(cap);
-    return cap;
-}
+// ── Internal Auto-Registration ────────────────────────────────────────────────
 
 namespace internal {
 

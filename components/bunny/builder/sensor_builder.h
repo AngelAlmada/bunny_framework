@@ -2,6 +2,7 @@
 #include "../metadata/metadata.h"
 #include "../types/bunny_types.h"
 #include "../capabilities/sensor_capability.h"
+#include "esp_log.h"
 
 namespace bunny {
 
@@ -30,12 +31,22 @@ public:
     }
 
     SensorBuilder& tag(const char* t) {
-        if (_meta.tag_count < MAX_TAGS) _meta.tags[_meta.tag_count++] = t;
+        if (_meta.tag_count < MAX_TAGS) {
+            _meta.tags[_meta.tag_count++] = t;
+        } else {
+            ESP_LOGE("bunny_builder", "Sensor '%s': MAX_TAGS (%zu) reached, discarding tag '%s'",
+                     _name ? _name : "unnamed", MAX_TAGS, t ? t : "");
+        }
         return *this;
     }
 
     SensorBuilder& affects(const char* cap) {
-        if (_meta.affects_count < MAX_AFFECTS) _meta.affects[_meta.affects_count++] = cap;
+        if (_meta.affects_count < MAX_AFFECTS) {
+            _meta.affects[_meta.affects_count++] = cap;
+        } else {
+            ESP_LOGE("bunny_builder", "Sensor '%s': MAX_AFFECTS (%zu) reached, discarding affects '%s'",
+                     _name ? _name : "unnamed", MAX_AFFECTS, cap ? cap : "");
+        }
         return *this;
     }
 

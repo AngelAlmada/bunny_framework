@@ -6,6 +6,7 @@ void run_type_converter_tests();
 void run_bcp_envelope_tests();
 void run_protocol_tests();
 void run_dispatcher_tests();
+void run_registry_tests();
 
 int main()
 {
@@ -31,6 +32,10 @@ int main()
 
     std::cout << "--- 5. Dispatcher & setState Tests ---" << std::endl;
     run_dispatcher_tests();
+    std::cout << std::endl;
+
+    std::cout << "--- 6. Registry & Manifest Serialization Tests ---" << std::endl;
+    run_registry_tests();
     std::cout << std::endl;
 
     std::cout << "========================================" << std::endl;

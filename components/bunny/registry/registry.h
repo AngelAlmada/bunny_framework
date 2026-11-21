@@ -29,6 +29,9 @@ public:
     size_t       count() const          { return _count; }
     ICapability* at(size_t i)    const  { return (i < _count) ? _caps[i] : nullptr; }
 
+    /** Reset the registry and free allocated capabilities. For host tests only. */
+    void reset_for_test();
+
     /**
      * Serialize all capabilities to a JSON object:
      * {

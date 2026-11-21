@@ -2,6 +2,7 @@
 #include "../metadata/metadata.h"
 #include "../types/bunny_types.h"
 #include "../capabilities/command_capability.h"
+#include "esp_log.h"
 #include <type_traits>
 #include <utility>
 
@@ -38,20 +39,39 @@ namespace bunny
             {
                 _meta.params[_meta.param_count++] = {pname, type, desc, required};
             }
+            else
+            {
+                ESP_LOGE("bunny_builder", "Command '%s': MAX_PARAMS (%zu) reached, discarding param '%s'",
+                         _name ? _name : "unnamed", MAX_PARAMS, pname ? pname : "");
+            }
             return *this;
         }
 
         CommandBuilder &tag(const char *t)
         {
             if (_meta.tag_count < MAX_TAGS)
+            {
                 _meta.tags[_meta.tag_count++] = t;
+            }
+            else
+            {
+                ESP_LOGE("bunny_builder", "Command '%s': MAX_TAGS (%zu) reached, discarding tag '%s'",
+                         _name ? _name : "unnamed", MAX_TAGS, t ? t : "");
+            }
             return *this;
         }
 
         CommandBuilder &affects(const char *cap)
         {
             if (_meta.affects_count < MAX_AFFECTS)
+            {
                 _meta.affects[_meta.affects_count++] = cap;
+            }
+            else
+            {
+                ESP_LOGE("bunny_builder", "Command '%s': MAX_AFFECTS (%zu) reached, discarding affects '%s'",
+                         _name ? _name : "unnamed", MAX_AFFECTS, cap ? cap : "");
+            }
             return *this;
         }
 

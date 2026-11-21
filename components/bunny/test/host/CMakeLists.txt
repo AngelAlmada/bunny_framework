@@ -37,6 +37,7 @@ set(FIRMWARE_SRCS
     "${BUNNY_DIR}/capabilities/sensor_capability.cpp"
     "${BUNNY_DIR}/capabilities/state_capability.cpp"
     "${BUNNY_DIR}/capabilities/event_capability.cpp"
+    "${BUNNY_DIR}/builder/builders.cpp"
 )
 
 set(TEST_SRCS
@@ -47,6 +48,7 @@ set(TEST_SRCS
     "test_bcp_envelope.cpp"
     "test_protocol.cpp"
     "test_dispatcher.cpp"
+    "test_registry.cpp"
     "test_runner.cpp"
 )
 

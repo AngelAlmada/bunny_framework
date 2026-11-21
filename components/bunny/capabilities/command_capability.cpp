@@ -76,14 +76,27 @@ bool CommandCapability::execute(const Params& p) const {
 
 size_t CommandCapability::serialize(char* buf, size_t len) const {
     size_t pos = 0;
-    char tmp[64];
+    bool truncated = false;
 
-    json::append(buf, len, pos, "{");
-    snprintf(tmp, sizeof(tmp), "\"name\":\"%s\",\"kind\":\"command\",", _name ? _name : "");
-    json::append(buf, len, pos, tmp);
-    json::serialize_metadata(buf + pos, len - pos, _meta);
-    pos = __builtin_strlen(buf);
-    json::append(buf, len, pos, "}");
+    json::append(buf, len, pos, "{\"name\":\"", &truncated);
+    json::append_json_escaped(buf, len, pos, _name ? _name : "", &truncated);
+    json::append(buf, len, pos, "\",\"kind\":\"command\"", &truncated);
+
+    size_t before_meta = pos;
+    json::append(buf, len, pos, ",", &truncated);
+    size_t meta_len = json::serialize_metadata(buf + pos, len > pos ? len - pos : 0, _meta, &truncated);
+    if (meta_len == 0) {
+        pos = before_meta;
+        if (pos < len) buf[pos] = '\0';
+    } else {
+        pos += meta_len;
+    }
+    json::append(buf, len, pos, "}", &truncated);
+
+    if (truncated) {
+        if (len > 0) buf[0] = '\0';
+        return 0;
+    }
     return pos;
 }
 

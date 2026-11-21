@@ -47,6 +47,7 @@ idf_component_register(
     SRCS
         # C++ SDK — entry point, builders, registry
         "bunny_sdk.cpp"
+        "builder/builders.cpp"
         # Capabilities
         "capabilities/sensor_capability.cpp"
         "capabilities/command_capability.cpp"

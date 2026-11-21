@@ -2,6 +2,7 @@
 #include "../metadata/metadata.h"
 #include "../types/bunny_types.h"
 #include "../capabilities/state_capability.h"
+#include "esp_log.h"
 
 namespace bunny {
 
@@ -32,7 +33,12 @@ public:
     }
 
     StateBuilder& tag(const char* t) {
-        if (_meta.tag_count < MAX_TAGS) _meta.tags[_meta.tag_count++] = t;
+        if (_meta.tag_count < MAX_TAGS) {
+            _meta.tags[_meta.tag_count++] = t;
+        } else {
+            ESP_LOGE("bunny_builder", "State '%s': MAX_TAGS (%zu) reached, discarding tag '%s'",
+                     _name ? _name : "unnamed", MAX_TAGS, t ? t : "");
+        }
         return *this;
     }
 

@@ -2,6 +2,7 @@
 #include "../metadata/metadata.h"
 #include "../types/bunny_types.h"
 #include "../capabilities/event_capability.h"
+#include "esp_log.h"
 
 namespace bunny {
 
@@ -29,12 +30,20 @@ public:
     EventBuilder& param(const char* pname, Type type, const char* desc = nullptr) {
         if (_meta.param_count < MAX_PARAMS) {
             _meta.params[_meta.param_count++] = {pname, type, desc, false};
+        } else {
+            ESP_LOGE("bunny_builder", "Event '%s': MAX_PARAMS (%zu) reached, discarding param '%s'",
+                     _name ? _name : "unnamed", MAX_PARAMS, pname ? pname : "");
         }
         return *this;
     }
 
     EventBuilder& tag(const char* t) {
-        if (_meta.tag_count < MAX_TAGS) _meta.tags[_meta.tag_count++] = t;
+        if (_meta.tag_count < MAX_TAGS) {
+            _meta.tags[_meta.tag_count++] = t;
+        } else {
+            ESP_LOGE("bunny_builder", "Event '%s': MAX_TAGS (%zu) reached, discarding tag '%s'",
+                     _name ? _name : "unnamed", MAX_TAGS, t ? t : "");
+        }
         return *this;
     }
 

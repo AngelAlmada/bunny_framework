@@ -10,15 +10,6 @@
 #include <string>
 #include <algorithm>
 
-namespace bunny {
-// Implement execute_impl for host tests without dragging in all of bunny_sdk.cpp
-CommandCapability* CommandBuilder::execute_impl(CommandExecuteFn exec_fn) {
-    auto* cap = new CommandCapability(_name, _meta, std::move(exec_fn));
-    Registry::instance().register_capability(cap);
-    return cap;
-}
-} // namespace bunny
-
 // Static states and tracking flags for dispatcher tests
 static std::string s_disp_fan_state = "OFF";
 static double s_disp_brightness = 50.0;
