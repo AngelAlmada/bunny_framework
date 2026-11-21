@@ -73,6 +73,17 @@ static void setup_dispatcher_test_capabilities()
     );
     bunny::Registry::instance().register_capability(ro_state);
 
+    // State: asyncState (STRING) for awaitResponse:false tests
+    bunny::Metadata async_meta;
+    async_meta.description = "Async state for awaitResponse tests";
+    auto* async_state = new bunny::StateCapability("asyncState", async_meta, bunny::Type::STRING,
+        []() -> const char* { return s_disp_fan_state.c_str(); },
+        [](const char* val) {
+            if (val) s_disp_fan_state = val;
+        }
+    );
+    bunny::Registry::instance().register_capability(async_state);
+
     // 4. Command with required params
     bunny::Metadata req_meta;
     req_meta.description = "Command requiring param 'token'";
@@ -282,6 +293,7 @@ TEST_CASE(test_dispatcher_set_state_missing_value_param)
     ASSERT_STR_EQ(doc["type"].as<const char*>(), "ERROR");
     ASSERT_STR_EQ(doc["payload"]["code"].as<const char*>(), "INVALID_PARAMS");
     ASSERT_STR_EQ(doc["payload"]["category"].as<const char*>(), "validation");
+    ASSERT_STR_EQ(doc["payload"]["message"].as<const char*>(), "setState requires payload.params.value");
     bunny_protocol_free_message(res);
 }
 
@@ -440,6 +452,42 @@ TEST_CASE(test_dispatcher_envelope_context_propagation)
     bunny_protocol_free_message(res);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// awaitResponse: false Tests (Command and setState)
+// ─────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE(test_dispatcher_command_await_response_false)
+{
+    setup_dispatcher_test_capabilities();
+    s_void_noargs_called = false;
+
+    const char* in = "{\"type\":\"COMMAND\",\"messageId\":\"cmd_no_wait\",\"payload\":{\"method\":\"cmdVoidNoArgs\",\"params\":{},\"awaitResponse\":false}}";
+    char* res = bunny_protocol_handle_incoming(in);
+    ASSERT_TRUE(res == nullptr);
+    ASSERT_TRUE(s_void_noargs_called);
+}
+
+TEST_CASE(test_dispatcher_set_state_await_response_false)
+{
+    setup_dispatcher_test_capabilities();
+    s_disp_fan_state = "OFF";
+
+    const char* in = "{\"type\":\"COMMAND\",\"messageId\":\"set_no_wait\",\"payload\":{\"method\":\"setState:asyncState\",\"params\":{\"value\":\"ON\"},\"awaitResponse\":false}}";
+    char* res = bunny_protocol_handle_incoming(in);
+    ASSERT_TRUE(res == nullptr);
+    ASSERT_STR_EQ(s_disp_fan_state.c_str(), "ON");
+
+    // Double-check with a getState request
+    const char* in_get = "{\"type\":\"REQUEST\",\"messageId\":\"get_after_no_wait\",\"payload\":{\"method\":\"getState:asyncState\"}}";
+    char* res_get = bunny_protocol_handle_incoming(in_get);
+    ASSERT_TRUE(res_get != nullptr);
+
+    JsonDocument doc;
+    deserializeJson(doc, res_get);
+    ASSERT_STR_EQ(doc["payload"]["data"]["value"].as<const char*>(), "ON");
+    bunny_protocol_free_message(res_get);
+}
+
 void run_dispatcher_tests()
 {
     RUN_TEST(test_dispatcher_error_invalid_params_missing_method);
@@ -460,4 +508,6 @@ void run_dispatcher_tests()
     RUN_TEST(test_dispatcher_command_builder_bool_accept);
     RUN_TEST(test_dispatcher_command_builder_bool_reject);
     RUN_TEST(test_dispatcher_envelope_context_propagation);
+    RUN_TEST(test_dispatcher_command_await_response_false);
+    RUN_TEST(test_dispatcher_set_state_await_response_false);
 }
