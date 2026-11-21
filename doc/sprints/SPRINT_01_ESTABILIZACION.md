@@ -63,7 +63,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 | S01-03 | Autenticación por token en el handshake | Alta | S01-02 | APROBADO |
 | S01-04 | Implementar `setState` y corregir el ejemplo `fanState` | Alta | S01-02 | APROBADO |
 | S01-05 | Inicializar el sensor de movimiento (`motion_detected`) | Media | S01-02 | APROBADO (HW → S02-06) |
-| S01-06 | Tests de host reales para protocolo y dispatcher | Alta | S01-04 | PENDIENTE |
+| S01-06 | Tests de host reales para protocolo y dispatcher | Alta | S01-04 | EN_PROGRESO |
 | S01-07 | Errores visibles al llenar el Registry y al truncar el manifiesto | Media | S01-06 | PENDIENTE |
 | S01-08 | Deduplicación idempotente (reenviar respuesta original) | Media | S01-06 | PENDIENTE |
 | S01-09 | Reemplazar JSON manual de `network.c` por ArduinoJson | Media | S01-03, S01-06 | PENDIENTE |
