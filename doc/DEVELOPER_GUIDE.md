@@ -432,6 +432,28 @@ Bunny.command("setFanSpeed")
      });
 ```
 
+#### Retorno de éxito / error en `.execute(...)`
+
+El hook `.execute(...)` soporta callables que retornan `void` (éxito incondicional) o `bool` (validación en tiempo de ejecución):
+
+- **Retorno `void`:** la acción se ejecuta y el framework responde con `status: "success"`.
+- **Retorno `bool`:** si la acción retorna `false` (por ejemplo, valor semánticamente fuera de rango o rechazado por hardware), el framework detiene el flujo y responde inmediatamente al motor de procesos con un error estructurado `INVALID_PARAMS`.
+
+```cpp
+// Validación semántica en el hook execute:
+Bunny.command("setFanState")
+     .description("Enciende o apaga el relé")
+     .param("state", STRING, "ON o OFF")
+     .execute([](const bunny::Params& p) -> bool {
+         const char* st = p.get_string("state");
+         if (strcmp(st, "ON") != 0 && strcmp(st, "OFF") != 0) {
+             return false; // Responderá INVALID_PARAMS al motor de procesos
+         }
+         apply_fan_state(st);
+         return true; // Responderá RESPONSE con éxito
+     });
+```
+
 ### EventBuilder — Declara eventos
 
 Los eventos **notifican al motor de procesos**. Se disparan cuando algo sucede.
