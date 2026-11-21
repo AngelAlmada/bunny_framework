@@ -79,10 +79,14 @@ async def send_heartbeat(ws, correlation_id: str | None = None) -> dict:
     }
     logger.info(f"-> Enviando heartbeat_ping (correlation_id={cid})...")
     await ws.send(json.dumps(msg))
-    resp_raw = await ws.recv()
-    resp = json.loads(resp_raw)
-    logger.info(f"<- Recibido heartbeat: {resp}")
-    return resp
+    while True:
+        resp_raw = await ws.recv()
+        resp = json.loads(resp_raw)
+        if resp.get("type") == "EVENT":
+            logger.info(f"<- EVENT recibido: {resp}")
+            continue
+        logger.info(f"<- Recibido heartbeat: {resp}")
+        return resp
 
 
 async def send_command(ws, method: str, params: dict | None = None) -> dict:
@@ -179,7 +183,18 @@ async def client_session(args):
                 sleep_time = min(interval, total_duration - elapsed)
                 if sleep_time <= 0:
                     break
-                await asyncio.sleep(sleep_time)
+                t_end = time.time() + sleep_time
+                while time.time() < t_end:
+                    rem = t_end - time.time()
+                    try:
+                        resp_raw = await asyncio.wait_for(ws.recv(), timeout=rem)
+                        resp = json.loads(resp_raw)
+                        if resp.get("type") == "EVENT":
+                            logger.info(f"<- EVENT recibido: {resp}")
+                        else:
+                            logger.info(f"<- Mensaje recibido: {resp}")
+                    except asyncio.TimeoutError:
+                        break
                 elapsed += sleep_time
 
         # 5. Desconexión abrupta o limpia
