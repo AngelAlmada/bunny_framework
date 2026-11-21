@@ -72,32 +72,46 @@ public:
     /** Read the current value of a named sensor. */
     double read(const char* sensor_name);
 
+    /** Update a named state variable. Returns true if found and set. */
+    bool   set_state(const char* name, const char* value);
+
+    /** Get the current value of a named state variable. */
+    const char* get_state(const char* name);
+
     // ── Direct Driver Binding con Metadatos para LLMs ───────────────────────
     void bind(const char* name, void(*fn)(const Params&), const char* desc = nullptr) {
         auto b = command(name);
         if (desc) b.description(desc);
-        b.execute(fn);
+        b.execute([fn](const Params& p) -> bool {
+            if (fn) fn(p);
+            return true;
+        });
     }
 
     void bind(const char* name, void(*fn)(), const char* desc = nullptr) {
         auto b = command(name);
         if (desc) b.description(desc);
-        b.execute(fn);
+        b.execute([fn](const Params&) -> bool {
+            if (fn) fn();
+            return true;
+        });
     }
 
     void bind(const char* name, void(*fn)(const char*), const char* desc = nullptr) {
         auto b = command(name);
         if (desc) b.description(desc);
-        b.param("param", Type::STRING).execute([fn](const Params& p) {
-            fn(p.get_first_string());
+        b.param("param", Type::STRING).execute([fn](const Params& p) -> bool {
+            if (fn) fn(p.get_first_string());
+            return true;
         });
     }
 
     void bind(const char* name, void(*fn)(int), const char* desc = nullptr) {
         auto b = command(name);
         if (desc) b.description(desc);
-        b.param("value", Type::NUMBER).execute([fn](const Params& p) {
-            fn((int)p.get_first_number());
+        b.param("value", Type::NUMBER).execute([fn](const Params& p) -> bool {
+            if (fn) fn((int)p.get_first_number());
+            return true;
         });
     }
 
@@ -133,7 +147,11 @@ public:
         for (const auto& p : def.params) {
             b.param(p.name, p.type, p.description, p.required);
         }
-        b.execute(def.action);
+        auto fn = def.action;
+        b.execute([fn](const Params& p) -> bool {
+            if (fn) fn(p);
+            return true;
+        });
     }
 
     struct BindVoidDef {
@@ -154,7 +172,11 @@ public:
         for (const auto& p : def.params) {
             b.param(p.name, p.type, p.description, p.required);
         }
-        b.execute(def.action);
+        auto fn = def.action;
+        b.execute([fn](const Params&) -> bool {
+            if (fn) fn();
+            return true;
+        });
     }
 
     struct BindStringDef {
@@ -179,8 +201,37 @@ public:
             if (p.name) p_name = p.name;
         }
         auto fn = def.action;
-        b.execute([fn, p_name](const Params& p) {
+        b.execute([fn, p_name](const Params& p) -> bool {
             if (fn) fn(p.has(p_name) ? p.get_string(p_name) : p.get_first_string());
+            return true;
+        });
+    }
+
+    struct BindStringBoolDef {
+        const char* name{nullptr};
+        bool(*action)(const char*){nullptr};
+        const char* description{nullptr};
+        std::initializer_list<ParamItem> params{};
+        std::initializer_list<const char*> affects{};
+        std::initializer_list<const char*> tags{};
+        Type returns{Type::VOID};
+    };
+    void bind(const BindStringBoolDef& def) {
+        auto b = command(def.name);
+        if (def.description) b.description(def.description);
+        for (const auto& a : def.affects) b.affects(a);
+        for (const auto& t : def.tags) b.tag(t);
+        b.returns(def.returns);
+        
+        const char* p_name = "param";
+        for (const auto& p : def.params) {
+            b.param(p.name, p.type, p.description, p.required);
+            if (p.name) p_name = p.name;
+        }
+        auto fn = def.action;
+        b.execute([fn, p_name](const Params& p) -> bool {
+            if (fn) return fn(p.has(p_name) ? p.get_string(p_name) : p.get_first_string());
+            return false;
         });
     }
 
@@ -206,8 +257,9 @@ public:
             if (p.name) p_name = p.name;
         }
         auto fn = def.action;
-        b.execute([fn, p_name](const Params& p) {
+        b.execute([fn, p_name](const Params& p) -> bool {
             if (fn) fn(p.has(p_name) ? (int)p.get_number(p_name) : (int)p.get_first_number());
+            return true;
         });
     }
 
@@ -241,8 +293,9 @@ namespace internal {
     template <>
     struct ActionInvoker<void(*)()> {
         static void register_cmd(const char* name, void(*fn)()) {
-            BunnySDK::instance().command(name).execute([fn](const Params&) {
-                fn();
+            BunnySDK::instance().command(name).execute([fn](const Params&) -> bool {
+                if (fn) fn();
+                return true;
             });
         }
     };
@@ -253,8 +306,9 @@ namespace internal {
         static void register_cmd(const char* name, void(*fn)(const char*)) {
             BunnySDK::instance().command(name)
                  .param("param", Type::STRING, "Command parameter")
-                 .execute([fn](const Params& p) {
-                     fn(p.get_first_string());
+                 .execute([fn](const Params& p) -> bool {
+                     if (fn) fn(p.get_first_string());
+                     return true;
                  });
         }
     };
@@ -265,8 +319,9 @@ namespace internal {
         static void register_cmd(const char* name, void(*fn)(double)) {
             BunnySDK::instance().command(name)
                  .param("value", Type::NUMBER, "Numeric parameter")
-                 .execute([fn](const Params& p) {
-                     fn(p.get_first_number());
+                 .execute([fn](const Params& p) -> bool {
+                     if (fn) fn(p.get_first_number());
+                     return true;
                  });
         }
     };
@@ -277,8 +332,9 @@ namespace internal {
         static void register_cmd(const char* name, void(*fn)(int)) {
             BunnySDK::instance().command(name)
                  .param("value", Type::NUMBER, "Integer parameter")
-                 .execute([fn](const Params& p) {
-                     fn((int)p.get_first_number());
+                 .execute([fn](const Params& p) -> bool {
+                     if (fn) fn((int)p.get_first_number());
+                     return true;
                  });
         }
     };
@@ -289,8 +345,9 @@ namespace internal {
         static void register_cmd(const char* name, void(*fn)(bool)) {
             BunnySDK::instance().command(name)
                  .param("state", Type::BOOLEAN, "Boolean parameter")
-                 .execute([fn](const Params& p) {
-                     fn(p.get_first_bool());
+                 .execute([fn](const Params& p) -> bool {
+                     if (fn) fn(p.get_first_bool());
+                     return true;
                  });
         }
     };
@@ -299,7 +356,10 @@ namespace internal {
     template <>
     struct ActionInvoker<void(*)(const Params&)> {
         static void register_cmd(const char* name, void(*fn)(const Params&)) {
-            BunnySDK::instance().command(name).execute(fn);
+            BunnySDK::instance().command(name).execute([fn](const Params& p) -> bool {
+                if (fn) fn(p);
+                return true;
+            });
         }
     };
 

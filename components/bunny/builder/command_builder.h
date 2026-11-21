@@ -2,6 +2,8 @@
 #include "../metadata/metadata.h"
 #include "../types/bunny_types.h"
 #include "../capabilities/command_capability.h"
+#include <type_traits>
+#include <utility>
 
 namespace bunny
 {
@@ -69,14 +71,38 @@ namespace bunny
          * Finalizes the capability with its execute hook and registers it.
          * Returns a pointer to the allocated capability (owned by the Registry).
          */
+        CommandCapability *execute_impl(CommandExecuteFn exec_fn);
+
         CommandCapability *execute(CommandExecuteFn exec_fn);
 
-        /** Overload for simple parameter-less actions (void()) */
-        CommandCapability *execute(std::function<void()> action_fn)
+        template <typename F>
+        CommandCapability *execute(F fn)
         {
-            return execute([action_fn](const Params &) {
-                if (action_fn) action_fn();
-            });
+            if constexpr (std::is_invocable_v<F, const Params&>) {
+                using Ret = std::invoke_result_t<F, const Params&>;
+                if constexpr (std::is_same_v<Ret, bool>) {
+                    return execute_impl(CommandExecuteFn(std::move(fn)));
+                } else {
+                    return execute_impl([fn = std::move(fn)](const Params& p) -> bool {
+                        fn(p);
+                        return true;
+                    });
+                }
+            } else if constexpr (std::is_invocable_v<F>) {
+                using Ret = std::invoke_result_t<F>;
+                if constexpr (std::is_same_v<Ret, bool>) {
+                    return execute_impl([fn = std::move(fn)](const Params&) -> bool {
+                        return fn();
+                    });
+                } else {
+                    return execute_impl([fn = std::move(fn)](const Params&) -> bool {
+                        fn();
+                        return true;
+                    });
+                }
+            } else {
+                static_assert(!sizeof(F), "Callable signature incompatible with CommandBuilder::execute");
+            }
         }
 
 

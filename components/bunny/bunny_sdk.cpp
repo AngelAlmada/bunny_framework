@@ -24,10 +24,14 @@ SensorCapability* SensorBuilder::build(SensorReadFn read_fn) {
 }
 
 // CommandBuilder
-CommandCapability* CommandBuilder::execute(CommandExecuteFn exec_fn) {
+CommandCapability* CommandBuilder::execute_impl(CommandExecuteFn exec_fn) {
     auto* cap = new CommandCapability(_name, _meta, std::move(exec_fn));
     Registry::instance().register_capability(cap);
     return cap;
+}
+
+CommandCapability* CommandBuilder::execute(CommandExecuteFn exec_fn) {
+    return execute_impl(std::move(exec_fn));
 }
 
 // EventBuilder
@@ -200,6 +204,25 @@ double BunnySDK::read(const char* sensor_name) {
     auto* cap = Registry::instance().find(sensor_name, CapabilityKind::SENSOR);
     if (cap) return static_cast<SensorCapability*>(cap)->read();
     return 0.0;
+}
+
+bool BunnySDK::set_state(const char* name, const char* value) {
+    auto* cap = Registry::instance().find(name, CapabilityKind::STATE);
+    if (cap) {
+        auto* state = static_cast<StateCapability*>(cap);
+        if (!state->has_setter()) {
+            return false;
+        }
+        state->set(value);
+        return true;
+    }
+    return false;
+}
+
+const char* BunnySDK::get_state(const char* name) {
+    auto* cap = Registry::instance().find(name, CapabilityKind::STATE);
+    if (cap) return static_cast<StateCapability*>(cap)->get();
+    return nullptr;
 }
 
 } // namespace bunny

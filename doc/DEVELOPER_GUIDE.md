@@ -432,6 +432,28 @@ Bunny.command("setFanSpeed")
      });
 ```
 
+#### Retorno de éxito / error en `.execute(...)`
+
+El hook `.execute(...)` soporta callables que retornan `void` (éxito incondicional) o `bool` (validación en tiempo de ejecución):
+
+- **Retorno `void`:** la acción se ejecuta y el framework responde con `status: "success"`.
+- **Retorno `bool`:** si la acción retorna `false` (por ejemplo, valor semánticamente fuera de rango o rechazado por hardware), el framework detiene el flujo y responde inmediatamente al motor de procesos con un error estructurado `INVALID_PARAMS`.
+
+```cpp
+// Validación semántica en el hook execute:
+Bunny.command("setFanState")
+     .description("Enciende o apaga el relé")
+     .param("state", STRING, "ON o OFF")
+     .execute([](const bunny::Params& p) -> bool {
+         const char* st = p.get_string("state");
+         if (strcmp(st, "ON") != 0 && strcmp(st, "OFF") != 0) {
+             return false; // Responderá INVALID_PARAMS al motor de procesos
+         }
+         apply_fan_state(st);
+         return true; // Responderá RESPONSE con éxito
+     });
+```
+
 ### EventBuilder — Declara eventos
 
 Los eventos **notifican al motor de procesos**. Se disparan cuando algo sucede.
@@ -450,18 +472,42 @@ Bunny.event("motion_detected")
 
 ### StateBuilder — Declara estado
 
-El estado **almacena valores**. Motor de procesos puede leer Y escribir.
+El estado **almacena valores internos**. El motor de procesos puede leerlo mediante `getState:<name>` (REQUEST) y escribirlo mediante `setState:<name>` (COMMAND). Los comandos locales de hardware también pueden actualizarlo con `Bunny.set_state(name, value)`.
+
+> [!IMPORTANT]
+> **Contrato de Memoria en Setters:** El puntero `const char*` recibido en la función `set` solo es válido durante la ejecución de la llamada (proviene de buffers efímeros del deserializador JSON). El setter **debe copiar el valor** a un buffer propio con límite de tamaño (por ejemplo con `strncpy`), y nunca almacenar el puntero externo directamente.
 
 ```cpp
-static const char* s_fan_state = "OFF";
+static char s_fan_state[8] = "OFF";
 
-Bunny.state("fanState", STRING)
-     .description("Current fan state: ON or OFF")
-     .tag("actuator")
-     .build(
-         []() -> const char* { return s_fan_state; },
-         [](const char* v)   { s_fan_state = v;    }
-     );
+BUNNY_STATE(fanState) {
+    Bunny.state("fanState", STRING)
+         .description("Current fan state: ON or OFF")
+         .tag("actuator")
+         .build(
+             []() -> const char* { return s_fan_state; },
+             [](const char* v) {
+                 if (v) {
+                     strncpy(s_fan_state, v, sizeof(s_fan_state) - 1);
+                     s_fan_state[sizeof(s_fan_state) - 1] = '\0';
+                 }
+             }
+         );
+}
+```
+
+#### Actualización de Estados desde Código de Aplicación
+
+Para mantener sincronizado el estado cuando un comando local actúa sobre el hardware (o desde una ISR/tarea), utiliza `Bunny.set_state(...)` y `Bunny.get_state(...)`:
+
+```cpp
+static void cmd_set_fan_state(const char* state) {
+    pin_mode(FAN_PIN, OUTPUT, "fan_relay");
+    digital_write(FAN_PIN, strcmp(state, "ON") == 0 ? HIGH : LOW);
+    
+    // Sincronizar el estado del framework
+    Bunny.set_state("fanState", state);
+}
 ```
 
 ---

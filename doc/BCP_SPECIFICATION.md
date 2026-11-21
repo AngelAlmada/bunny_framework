@@ -1056,48 +1056,77 @@ Notas:
 
 Capacidad: `fanState` (state)
 
-Descripcion: lectura/escritura de estado de ventilador.
+Descripcion: lectura y escritura de variables de estado interno del dispositivo (`getState:<name>` y `setState:<name>`).
 
-Solicitud:
+#### Semántica de Operaciones de Estado (Normativo)
 
-```json
-{
-  "type": "capability_execute_request",
-  "correlation_id": "st-001",
-  "capability_kind": "state",
-  "capability_name": "fanState",
-  "params": { "op": "set", "value": "OFF" }
-}
-```
+1. **Lectura de Estado (`getState:<name>`):**
+   - Mensaje: `REQUEST`
+   - `payload.method`: `"getState:<name>"`
+   - `payload.params`: opcional o vacío
+   - Respuesta de éxito (`RESPONSE`):
+     ```json
+     {
+       "type": "RESPONSE",
+       "messageId": "res_2108_140d",
+       "correlationId": "req-5533a1c1",
+       "deviceId": "esp32-001",
+       "instanceId": null,
+       "stepId": null,
+       "timestamp": 8457,
+       "payload": {
+         "status": "success",
+         "data": {
+           "state": "fanState",
+           "value": "OFF"
+         },
+         "error": null
+       }
+     }
+     ```
+   - Errores posibles:
+     - `UNKNOWN_STATE`: el estado no está registrado en el dispositivo.
+     - `INVALID_PARAMS`: el getter retornó un valor incompatible con el tipo declarado del estado.
 
-Respuesta:
-
-```json
-{
-  "type": "capability_execute_response",
-  "correlation_id": "st-001",
-  "status": "ok",
-  "result": { "value": "OFF" }
-}
-```
-
-Errores:
-
-- `INVALID_PARAMS`
-- `EXECUTION_FAILED`
-
-Notas:
-
-- Semantica exacta de operaciones de estado [PENDIENTE DE DEFINIR].
+2. **Escritura de Estado (`setState:<name>`):**
+   - Mensaje: `COMMAND`
+   - `payload.method`: `"setState:<name>"`
+   - `payload.params`: `{ "value": <valor_tipado> }` (obligatorio)
+   - `payload.awaitResponse`: booleano opcional (por defecto `true`)
+   - Contrato del setter: el puntero `const char*` pasado al setter solo es válido durante la invocación; el setter debe copiarlo a un buffer propio con límite de tamaño.
+   - Respuesta de éxito (`RESPONSE`, cuando `awaitResponse: true`):
+     ```json
+     {
+       "type": "RESPONSE",
+       "messageId": "res_3f7f_c0e0",
+       "correlationId": "cmd-d10d6477",
+       "deviceId": "esp32-001",
+       "instanceId": null,
+       "stepId": null,
+       "timestamp": 16255,
+       "payload": {
+         "status": "success",
+         "data": {
+           "state": "fanState",
+           "value": "ON"
+         },
+         "error": null
+       }
+     }
+     ```
+   - **Valores fuera de rango y valor efectivo:** Si el setter acota o rechaza internamente un valor fuera de rango (por ejemplo `brightness` fuera del intervalo 0–255 o un valor enum no reconocido), el comando responde con `status: "success"` y `payload.data.value` contiene el **valor efectivo** que realmente quedó en el dispositivo tras invocar al setter. El motor de procesos debe comparar `payload.data.value` con el valor que solicitó para verificar si el cambio se aplicó total o parcialmente.
+   - Errores posibles:
+     - `UNKNOWN_STATE`: el estado no está registrado en el dispositivo.
+     - `INVALID_PARAMS`: falta `params.value`, el estado es de solo lectura (sin setter registrado), o el tipo del variant es incompatible con `stateType` (ej. número en estado de tipo `STRING`).
 
 Matriz de implementacion:
 
 | Capacidad | Implementado | Parcial | Pendiente |
 |---|---|---|---|
-| `setFanState` | Hook local | Transporte wire | Dispatcher/errores estructurados |
+| `setFanState` | Hook local + Dispatcher COMMAND + actualiza `fanState` | Transporte wire | — |
 | `temperature` | Hook local | Transporte wire | Dispatcher/errores estructurados |
 | `motion_detected` | Declaracion + hook local | Emision wire | ACK/event ordering |
-| `fanState` | Hook local get/set | Transporte wire | Operaciones state protocol |
+| `fanState` | Hook local get/set + Dispatcher getState/setState | Transporte wire completo | — |
 
 ### 6.17 JSON Schema: `capability_execute_request` (normativo)
 

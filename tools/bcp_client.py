@@ -62,8 +62,10 @@ async def perform_handshake(ws, engine_id: str, protocol_version: str = "0.1.0",
     # El firmware envía inmediatamente el manifiesto de capacidades
     manifest_raw = await ws.recv()
     manifest = json.loads(manifest_raw)
+    caps = manifest.get('capabilities', {})
+    total_caps = sum(len(v) for v in caps.values()) if isinstance(caps, dict) else len(caps)
     logger.info(f"<- Manifiesto recibido: device_id={manifest.get('device_id')}, "
-                f"capacidades={len(manifest.get('capabilities', []))}")
+                f"capacidades={total_caps}")
     return manifest
 
 
@@ -151,8 +153,19 @@ async def client_session(args):
             params = json.loads(args.params) if args.params else {}
             await send_command(ws, method=args.command, params=params)
 
+        if args.set_state:
+            val = args.set_value if args.set_value is not None else ""
+            try:
+                parsed_val = json.loads(val)
+            except (json.JSONDecodeError, TypeError):
+                parsed_val = val
+            await send_command(ws, method=f"setState:{args.set_state}", params={"value": parsed_val})
+
         if args.request:
             await send_request(ws, method=args.request)
+
+        if args.get_state:
+            await send_request(ws, method=f"getState:{args.get_state}")
 
         # 4. Heartbeats periódicos por duración indicada
         if args.duration > 0 or args.heartbeat:
@@ -203,7 +216,11 @@ Ejemplos de uso:
   # Enviar comando tipado:
   python tools/bcp_client.py --host 192.168.1.50 --command setMotorSpeed --params '{"percent": 50}'
 
-  # Enviar request de estado:
+  # Leer o escribir estados (S01-04):
+  python tools/bcp_client.py --host 192.168.1.50 --set-state fanState --set-value ON
+  python tools/bcp_client.py --host 192.168.1.50 --get-state fanState
+
+  # Enviar request de estado (equivalente directo BCP):
   python tools/bcp_client.py --host 192.168.1.50 --request getState:fanState
         """
     )
@@ -219,7 +236,10 @@ Ejemplos de uso:
     parser.add_argument("--ping", action="store_true", help="Enviar un frame de control PING y esperar PONG")
     parser.add_argument("--command", help="Nombre del método del comando a ejecutar")
     parser.add_argument("--params", help="Parámetros del comando en formato JSON string")
+    parser.add_argument("--set-state", help="Nombre del estado a escribir vía setState:<name>")
+    parser.add_argument("--set-value", help="Valor a escribir en el estado")
     parser.add_argument("--request", help="Nombre del método del request a consultar (ej. getState:fanState)")
+    parser.add_argument("--get-state", help="Nombre del estado a consultar vía getState:<name>")
     parser.add_argument("--abrupt", action="store_true", help="Cerrar el socket TCP de forma abrupta sin frame CLOSE")
 
     args = parser.parse_args()

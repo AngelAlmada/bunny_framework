@@ -36,7 +36,7 @@ const char* get_display_status() {
 void set_display_status(const char* value) {
     if (value == nullptr) return;
     if (strcmp(value, "ON") == 0 || strcmp(value, "OFF") == 0) {
-        g_display_status = value;
+        g_display_status = (strcmp(value, "ON") == 0) ? "ON" : "OFF";
         ESP_LOGI(TAG, "Display status: %s", g_display_status);
         display_ssd1306_set_sleep(strcmp(value, "OFF") == 0);
     }
