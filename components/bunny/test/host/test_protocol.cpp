@@ -35,7 +35,7 @@ static void setup_protocol_capabilities()
     bunny::Metadata relay_meta;
     relay_meta.description = "Toggle relay";
     relay_meta.params[relay_meta.param_count++] = {"action", bunny::Type::STRING, "Action (ON/OFF)", true};
-    auto* cmd_relay = new bunny::CommandCapability("toggleRelay", relay_meta, [](const bunny::Params& p) -> bool {
+    auto* cmd_relay = new bunny::CommandCapability("toggleRelay", relay_meta, [](const bunny::Params&) -> bool {
         ++s_relay_exec_count;
         return true;
     });
@@ -45,7 +45,7 @@ static void setup_protocol_capabilities()
     bunny::Metadata echo_meta;
     echo_meta.description = "Echo long string";
     echo_meta.params[echo_meta.param_count++] = {"data", bunny::Type::STRING, "Data payload", true};
-    auto* cmd_echo = new bunny::CommandCapability("echoLong", echo_meta, [](const bunny::Params& p) -> bool {
+    auto* cmd_echo = new bunny::CommandCapability("echoLong", echo_meta, [](const bunny::Params&) -> bool {
         ++s_echo_exec_count;
         return true;
     });

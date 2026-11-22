@@ -32,7 +32,7 @@ public:
      * If response exceeds MAX_RESPONSE_LEN, has_response is false.
      * If await_response_false is true, await_response_false is marked true.
      */
-    void remember(const char* message_id, const char* response, bool await_response_false = false);
+    void remember(const char* message_id, const char* response = nullptr, bool await_response_false = false);
 
     /** Clears all cache entries */
     void clear();
