@@ -55,6 +55,12 @@ void cmd_draw_text(const Params& params);
 void cmd_print_text(const Params& params);
 
 /**
+ * @brief Muestra una tarjeta de feedback cuando el servidor de captura guarda una foto.
+ * @param params "label" (clase), "subject", "count" (numero de foto en la clase), "total" (fotos en dataset)
+ */
+void cmd_show_capture_feedback(const Params& params);
+
+/**
  * @brief Ajusta el brillo del backlight mediante PWM.
  * @note ✨ Compatible directo: BUNNY_BIND(setBrightness, bunny::display::cmd_set_brightness);
  * @param params Recibe "level" (0 a 255)

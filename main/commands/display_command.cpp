@@ -25,5 +25,20 @@ BUNNY_COMMAND(display_commands) {
         .tags        = { "display" },
         .returns     = VOID
     });
-}
 
+    Bunny.bind({
+        .name        = "showCaptureFeedback",
+        .action      = bunny::display::cmd_show_capture_feedback,
+        .description = "Muestra una tarjeta de 'foto capturada' enviada por el servidor de captura de PosturAI",
+        .params      = {
+            { STRING, "label",   "Clase de postura de la foto (ej. optima, tension_cervical)" },
+            { STRING, "subject", "Sujeto fotografiado" },
+            { NUMBER, "count",   "Numero de fotos de esa clase" },
+            { NUMBER, "total",   "Total de fotos en el dataset" },
+            { STRING, "cloud",   "Estado de Edge Impulse para el pie (opcional)", false }
+        },
+        .affects     = { "lastText" },
+        .tags        = { "display", "posturai" },
+        .returns     = VOID
+    });
+}

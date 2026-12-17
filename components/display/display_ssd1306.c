@@ -251,6 +251,11 @@ esp_err_t display_ssd1306_init(int sda_pin, int scl_pin, uint8_t i2c_addr)
         return ret;
     }
 
+    ret = esp_lcd_panel_mirror(s_panel_handle, true, true);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "Aviso en esp_lcd_panel_mirror: %s", esp_err_to_name(ret));
+    }
+
     ret = esp_lcd_panel_disp_on_off(s_panel_handle, true);
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "Error encendiendo display: %s", esp_err_to_name(ret));
@@ -326,6 +331,40 @@ void display_ssd1306_draw_string(int x, int y, const char *str, bool on)
         display_ssd1306_draw_char(cur_x, y, *str, on);
         cur_x += 6; // 5 px de glifo + 1 px de espacio
         str++;
+    }
+}
+
+void display_ssd1306_draw_string_scaled(int x, int y, const char *str, int scale, bool on)
+{
+    if (!str) return;
+    if (scale < 1) scale = 1;
+    int cur_x = x;
+    while (*str) {
+        char c = *str++;
+        if (cur_x + 5 * scale > DISPLAY_SSD1306_WIDTH) break;
+        if (c < 32 || c > 126) c = '?';
+        const uint8_t *glyph = s_font5x7[c - 32];
+        for (int col = 0; col < 5; col++) {
+            for (int row = 0; row < 7; row++) {
+                if (glyph[col] & (1 << row)) {
+                    for (int dx = 0; dx < scale; dx++) {
+                        for (int dy = 0; dy < scale; dy++) {
+                            display_ssd1306_draw_pixel(cur_x + col * scale + dx, y + row * scale + dy, on);
+                        }
+                    }
+                }
+            }
+        }
+        cur_x += 6 * scale;
+    }
+}
+
+void display_ssd1306_fill_rect(int x, int y, int w, int h, bool on)
+{
+    for (int i = x; i < x + w; i++) {
+        for (int j = y; j < y + h; j++) {
+            display_ssd1306_draw_pixel(i, j, on);
+        }
     }
 }
 

@@ -1,6 +1,7 @@
 #include "display.h"
 #include "display_ssd1306.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include "esp_log.h"
@@ -14,8 +15,8 @@ static const char* g_display_status = "ON";
 static int g_brightness = 255;
 static char g_last_text[128] = "Bunny OLED Ready";
 
-static constexpr int PIN_SDA = 21;
-static constexpr int PIN_SCL = 22;
+static constexpr int PIN_SDA = 6;
+static constexpr int PIN_SCL = 7;
 static constexpr uint8_t I2C_ADDR = DISPLAY_SSD1306_DEFAULT_ADDR; // 0x3C
 
 void init_hardware() {
@@ -113,6 +114,56 @@ void cmd_print_text(const Params& params) {
     ESP_LOGI(TAG, "Imprimir texto: '%s' (clear=%d)", text, clear);
     display_ssd1306_draw_string(0, 10, text, true);
     display_ssd1306_flush();
+}
+
+void cmd_show_capture_feedback(const Params& params) {
+    const char* label   = params.has("label")   ? params.get_string("label")   : nullptr;
+    const char* subject = params.has("subject") ? params.get_string("subject") : nullptr;
+    int count = params.has("count") ? (int)params.get_number("count") : 0;
+    int total = params.has("total") ? (int)params.get_number("total") : 0;
+    const char* cloud   = params.has("cloud")   ? params.get_string("cloud")   : nullptr;
+
+    char line[32];
+
+    display_ssd1306_clear();
+
+    /* Encabezado invertido */
+    display_ssd1306_fill_rect(0, 0, DISPLAY_SSD1306_WIDTH, 11, true);
+    display_ssd1306_draw_string(4, 2, "FOTO CAPTURADA", false);
+
+    /* Numero de foto en grande */
+    snprintf(line, sizeof(line), "#%d", count);
+    display_ssd1306_draw_string_scaled(4, 15, line, 2, true);
+
+    /* Clase y sujeto */
+    display_ssd1306_draw_string(4, 33, label ? label : "-", true);
+    snprintf(line, sizeof(line), "Sujeto: %s", subject ? subject : "-");
+    display_ssd1306_draw_string(4, 44, line, true);
+
+    /* Pie: estado de Edge Impulse si viene, si no el total del dataset */
+    display_ssd1306_fill_rect(0, 54, DISPLAY_SSD1306_WIDTH, 1, true);
+    if (cloud != nullptr && cloud[0] != '\0') {
+        /* La fuente es ASCII: cada secuencia UTF-8 (p. ej. el punto medio) se cambia por '-' */
+        size_t o = 0;
+        for (const unsigned char* c = (const unsigned char*)cloud; *c && o < sizeof(line) - 1; c++) {
+            if (*c < 0x80) {
+                line[o++] = (char)*c;
+            } else if ((*c & 0xC0) != 0x80) {
+                line[o++] = '-';
+            }
+        }
+        line[o] = '\0';
+    } else {
+        snprintf(line, sizeof(line), "Dataset: %d fotos", total);
+    }
+    display_ssd1306_draw_string(4, 57, line, true);
+
+    display_ssd1306_flush();
+
+    snprintf(line, sizeof(line), "Foto #%d", count);
+    set_last_text(line);
+    ESP_LOGI(TAG, "Feedback de captura: #%d clase=%s sujeto=%s total=%d",
+             count, label ? label : "-", subject ? subject : "-", total);
 }
 
 void cmd_set_brightness(const Params& params) {

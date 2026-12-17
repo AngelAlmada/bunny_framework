@@ -55,6 +55,16 @@ void display_ssd1306_draw_char(int x, int y, char c, bool on);
 void display_ssd1306_draw_string(int x, int y, const char *str, bool on);
 
 /**
+ * @brief Dibuja una cadena escalada (fuente 5x7 multiplicada por `scale`).
+ */
+void display_ssd1306_draw_string_scaled(int x, int y, const char *str, int scale, bool on);
+
+/**
+ * @brief Rellena un rectangulo en el buffer (no hace flush).
+ */
+void display_ssd1306_fill_rect(int x, int y, int w, int h, bool on);
+
+/**
  * @brief Envía el búfer completo de memoria (1024 bytes) a la pantalla física por I2C.
  * @return ESP_OK si la transmisión tuvo éxito.
  */

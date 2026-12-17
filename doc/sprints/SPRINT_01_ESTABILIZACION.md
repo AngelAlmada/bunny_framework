@@ -56,22 +56,22 @@ Hay cambios locales sin commitear (eliminación de la API vieja en C: `component
 Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBIOS_SOLICITADOS` | `BLOQUEADO`.
 **Solo el revisor puede poner `APROBADO`.** El agente solo puede poner `EN_PROGRESO`, `EN_REVISION` o `BLOQUEADO`.
 
-| ID | Título | Prioridad | Depende de | Estado |
-|---|---|---|---|---|
-| S01-01 | Sacar credenciales WiFi del repositorio | Crítica | — | APROBADO |
-| S01-02 | Liberar la sesión WebSocket cuando el motor se cae | Crítica | S01-01 | APROBADO |
-| S01-03 | Autenticación por token en el handshake | Alta | S01-02 | APROBADO |
-| S01-04 | Implementar `setState` y corregir el ejemplo `fanState` | Alta | S01-02 | APROBADO |
-| S01-05 | Inicializar el sensor de movimiento (`motion_detected`) | Media | S01-02 | APROBADO (HW → S02-06) |
-| S01-06 | Tests de host reales para protocolo y dispatcher | Alta | S01-04 | APROBADO |
-| S01-07 | Errores visibles al llenar el Registry y al truncar el manifiesto | Media | S01-06 | APROBADO |
-| S01-08 | Deduplicación idempotente (reenviar respuesta original) | Media | S01-06 | APROBADO |
-| S01-09 | Reemplazar JSON manual de `network.c` por ArduinoJson | Media | S01-03, S01-06 | PENDIENTE |
-| S01-10 | Convertir LovyanGFX en submódulo de git | Media | — | PENDIENTE |
-| S01-11 | Dejar de versionar artefactos de build | Baja | S01-10 | PENDIENTE |
-| S01-12 | Eliminar la duplicación del driver de display | Baja | S01-11 | PENDIENTE |
-| S01-13 | Unificar las sobrecargas de `Bunny.bind(...)` | Baja | S01-06 | PENDIENTE |
-| S01-14 | El firmware no registra capacidades (manifiesto vacío) | Crítica | — | APROBADO |
+| ID     | Título                                                            | Prioridad | Depende de     | Estado                 |
+| ------ | ----------------------------------------------------------------- | --------- | -------------- | ---------------------- |
+| S01-01 | Sacar credenciales WiFi del repositorio                           | Crítica   | —              | APROBADO               |
+| S01-02 | Liberar la sesión WebSocket cuando el motor se cae                | Crítica   | S01-01         | APROBADO               |
+| S01-03 | Autenticación por token en el handshake                           | Alta      | S01-02         | APROBADO               |
+| S01-04 | Implementar `setState` y corregir el ejemplo `fanState`           | Alta      | S01-02         | APROBADO               |
+| S01-05 | Inicializar el sensor de movimiento (`motion_detected`)           | Media     | S01-02         | APROBADO (HW → S02-06) |
+| S01-06 | Tests de host reales para protocolo y dispatcher                  | Alta      | S01-04         | APROBADO               |
+| S01-07 | Errores visibles al llenar el Registry y al truncar el manifiesto | Media     | S01-06         | APROBADO               |
+| S01-08 | Deduplicación idempotente (reenviar respuesta original)           | Media     | S01-06         | APROBADO               |
+| S01-09 | Reemplazar JSON manual de `network.c` por ArduinoJson             | Media     | S01-03, S01-06 | PENDIENTE              |
+| S01-10 | Convertir LovyanGFX en submódulo de git                           | Media     | —              | PENDIENTE              |
+| S01-11 | Dejar de versionar artefactos de build                            | Baja      | S01-10         | PENDIENTE              |
+| S01-12 | Eliminar la duplicación del driver de display                     | Baja      | S01-11         | PENDIENTE              |
+| S01-13 | Unificar las sobrecargas de `Bunny.bind(...)`                     | Baja      | S01-06         | PENDIENTE              |
+| S01-14 | El firmware no registra capacidades (manifiesto vacío)            | Crítica   | —              | APROBADO               |
 
 > El orden está pensado para que primero se cierre lo peligroso (seguridad, bloqueos en campo), luego se construya una red de tests (S01-06), y después se hagan los cambios internos con esa red de seguridad.
 
@@ -80,6 +80,7 @@ Estados: `PENDIENTE` → `EN_PROGRESO` → `EN_REVISION` → `APROBADO` | `CAMBI
 ## 2. Tickets
 
 Formato de cada ticket:
+
 - **Contexto:** qué pasa hoy y dónde está en el código.
 - **Objetivo:** el resultado esperado.
 - **Alcance:** archivos que puedes modificar o crear.
@@ -96,6 +97,7 @@ Formato de cada ticket:
 **Objetivo.** Que ningún secreto quede en archivos versionados y que el proyecto siga compilando a partir de una plantilla.
 
 **Alcance.**
+
 - `config/device.json` (dejar de versionarlo con `git rm --cached`; el archivo local se conserva).
 - Crear `config/device.example.json` con la misma estructura y valores de ejemplo (`"ssid": "TU_RED_WIFI"`, `"password": "TU_CONTRASENA"`).
 - `.gitignore` (agregar `config/device.json`).
@@ -106,6 +108,7 @@ Formato de cada ticket:
 **Fuera de alcance.** Reescribir el historial de git. Cambiar el formato del JSON. Mover la contraseña a NVS o provisioning (es otro ticket futuro).
 
 **Criterios de aceptación.**
+
 - [ ] `git ls-files config/` muestra solo `device.example.json`.
 - [ ] `git grep -i "password"` no devuelve ningún valor real (solo placeholders o nombres de campo).
 - [ ] Sin `config/device.json`, `idf.py build` falla con un mensaje que dice exactamente qué hacer.
@@ -113,6 +116,7 @@ Formato de cada ticket:
 - [ ] La documentación explica el paso "copiar `device.example.json` a `device.json`".
 
 **Acciones humanas (el agente solo las documenta en el reporte):**
+
 1. Cambiar la contraseña del router (la actual debe considerarse comprometida).
 2. Decidir si se limpia el historial (`git filter-repo`) y si se fuerza el push. Es irreversible y afecta a cualquier clon existente.
 
@@ -127,6 +131,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Objetivo.** El dispositivo se recupera solo cuando el motor se cae, sin reiniciar.
 
 **Alcance.**
+
 - `components/bunny/network/network.c` / `network.h`.
 - `components/bunny/bunny_sdk.cpp` (solo si hace falta para el loop).
 - `components/bunny/config/config.c/.h` y `components/bunny/CMakeLists.txt`, si agregas un parámetro configurable (por ejemplo `session_timeout_ms`), con su valor por defecto en `config/device.example.json`.
@@ -138,12 +143,14 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Fuera de alcance.** Autenticación (S01-03). Cambiar el parseo de JSON (S01-09). Permitir varios motores simultáneos.
 
 **Pistas técnicas (no obligatorias, pero justifica si eliges otra cosa):**
+
 - Registrar `http_cfg.close_fn` en `bunny_network_connect()`. Cuando `sockfd == s_active_client_fd`, llamar `reset_active_session()`. **Ojo:** si defines `close_fn`, ESP-IDF deja de cerrar el socket por ti; debes llamar `close(sockfd)` dentro del callback.
 - Agregar un timeout de inactividad: guardar el timestamp del último mensaje recibido del motor. Si pasa más de N ms (sugerido 3× el intervalo de heartbeat), cerrar con `httpd_sess_trigger_close()`.
 - `s_active_client_fd`, `s_ws_connected` y `s_app_handshake_ok` se leen y escriben desde la tarea de httpd, desde `BunnySDK::loop()` y desde la tarea de GPIO (vía `emit`). Protégelos con un mutex o `portMUX`, o usa atómicos.
 - Contestar `HTTPD_WS_TYPE_PING` con un frame `HTTPD_WS_TYPE_PONG` que lleve el mismo payload.
 
 **Criterios de aceptación.**
+
 - [ ] Escenario A: el motor se conecta, se desconecta de forma abrupta (`bcp_client.py --abrupt`) y otro motor se conecta con éxito en ≤ timeout configurado + 5 s, **sin reiniciar el ESP32**.
 - [ ] Escenario B: tras A, el log muestra `UDP discovery resumed` y vuelven a salir anuncios UDP.
 - [ ] Escenario C: un motor con heartbeat activo **no** se desconecta por timeout durante 5 minutos.
@@ -163,6 +170,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Objetivo.** Solo un motor que conozca el token compartido puede abrir sesión.
 
 **Alcance.**
+
 - `config/device.example.json`: nuevo bloque `"security": { "auth_token": "" }`.
 - `components/bunny/CMakeLists.txt`, `config/config.c/.h`: leer el token igual que los demás campos.
 - `network.c`: exigir el campo `auth_token` en `handshake_init`. Compararlo **en tiempo constante** (sin `strcmp`). Si no coincide, responder `handshake_error` con `error_code: "AUTH_FAILED"` y cerrar la sesión.
@@ -174,6 +182,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Fuera de alcance.** TLS/`wss://` (documentar como limitación: el token viaja en claro por `ws://`). Rotación de tokens. Firmar cada mensaje.
 
 **Criterios de aceptación.**
+
 - [ ] Token correcto → `handshake_ack` + manifiesto.
 - [ ] Token incorrecto o ausente (con token configurado) → `handshake_error` / `AUTH_FAILED`, sesión liberada; otro motor puede conectarse después.
 - [ ] Token vacío en config → conecta y aparece el warning en el log.
@@ -186,6 +195,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 ### S01-04 — Implementar `setState` y corregir el ejemplo `fanState`
 
 **Contexto.**
+
 - `runtime/dispatcher.cpp` solo maneja `REQUEST` con `getState:<name>`. No existe forma de escribir un estado desde el motor, así que los setters de `BUNNY_STATE(...).build(get, set)` nunca se usan.
 - `main/commands/fan_command.cpp` declara `.affects = {"fanState"}` pero no actualiza `s_fan_state` (`main/states/fan_state.cpp`). `getState:fanState` siempre devuelve `"OFF"`.
 - El setter del ejemplo guarda `const char* v` tal cual. Si se conecta al dispatcher, `v` apunta a un buffer temporal del `JsonDocument` y queda colgando en cuanto el documento se libera.
@@ -194,6 +204,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Objetivo.** El motor puede leer y escribir estados de forma tipada y segura, y el ejemplo del ventilador es coherente.
 
 **Diseño propuesto (si propones otro, justifícalo en el plan antes de implementar):**
+
 - Mensaje `COMMAND` con `payload.method = "setState:<name>"` y `payload.params = { "value": <valor> }`.
 - Validar `value` contra `state_type()` reutilizando `TypeConverter`. Si no coincide → `INVALID_PARAMS`.
 - Estado inexistente → `UNKNOWN_STATE`.
@@ -206,6 +217,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Fuera de alcance.** Emitir eventos automáticos al cambiar un estado. Persistir estados en NVS.
 
 **Criterios de aceptación.**
+
 - [ ] `setState:fanState` con `{"value":"ON"}` → `success`; un `getState:fanState` posterior devuelve `"ON"`.
 - [ ] `setFanState` con `ON` → `getState:fanState` devuelve `"ON"` (el comando actualiza el estado).
 - [ ] Tipo incorrecto (por ejemplo `{"value": 5}` en un estado `STRING`) → `INVALID_PARAMS`.
@@ -222,12 +234,14 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Objetivo.** Que el evento funcione y que el patrón "inicialización de hardware de un módulo" quede resuelto en el framework, no a mano en `app_main`.
 
 **Opciones (elige una y justifícala en el plan):**
+
 1. Mover el `attach_interrupt(...)` dentro del bloque `BUNNY_EVENT(motion_event) { ... }` (se ejecuta en `load_modules()`).
 2. Agregar un hook de inicialización de hardware al SDK (por ejemplo `.on_init(...)` en el builder o una macro `BUNNY_INIT`) y documentarlo.
 
 **Alcance.** `main/events/motion_event.cpp`; con la opción 2, también `builder/event_builder.h`, `bunny_sdk.*` y `doc/DEVELOPER_GUIDE.md`.
 
 **Criterios de aceptación.**
+
 - [ ] Con el motor conectado, poner el pin 4 en flanco de bajada produce un `EVENT` `motion_detected` en `bcp_client.py`.
 - [ ] El debounce de 50 ms se respeta (varios rebotes rápidos generan 1 evento).
 - [ ] No queda código muerto: `grep -rn init_motion_sensor` no devuelve una función sin usar.
@@ -237,6 +251,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 ### S01-06 — Tests de host reales para protocolo y dispatcher
 
 **Contexto.**
+
 - `components/bunny/protocol/test/run_tests.py` solo comprueba diccionarios que el propio script construye; siempre pasa y no prueba el firmware.
 - Los tests en C++ (`test_protocol.cpp`, `test_bcp_envelope.cpp`, `test_dedup.cpp`, `test_type_converter.cpp`, `test_runner.cpp`) no tienen sistema de build y dependen de `esp_random`, `esp_timer` y `esp_log`.
 - `platform/mock/` existe pero está vacío (12 líneas).
@@ -244,6 +259,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Objetivo.** Un comando que compile en la PC (Windows, sin ESP32) el núcleo del protocolo y ejecute tests reales.
 
 **Alcance.**
+
 - Crear `components/bunny/test/host/CMakeLists.txt` (proyecto CMake independiente, **no** un componente IDF).
 - Stubs mínimos en `components/bunny/test/host/stubs/` para `esp_log.h`, `esp_random.h`, `esp_timer.h`, `esp_system.h` y `config/config.h` (o un `bunny_config_get()` falso).
 - Compilar: `protocol/*.cpp`, `runtime/dispatcher.cpp`, `registry/registry.cpp`, `capabilities/*.cpp`. Incluir ArduinoJson desde `managed_components/bblanchon__arduinojson/src` (solo headers).
@@ -254,6 +270,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Fuera de alcance.** Probar `network.c`, `wifi.c` o GPIO en host. Unity/pytest-embedded en el dispositivo.
 
 **Criterios de aceptación.**
+
 - [ ] `cmake -S components/bunny/test/host -B build-host && cmake --build build-host && ctest --test-dir build-host --output-on-failure` pasa en Windows (MSVC o MinGW; documentar cuál).
 - [ ] Hay al menos un test por cada código de error del dispatcher (`INVALID_PARAMS`, `UNKNOWN_METHOD`, `UNKNOWN_STATE`, `DUPLICATE_MSG`, `PARSE_ERROR`).
 - [ ] **Prueba de mutación (la hace el revisor):** si se rompe a propósito una validación en `dispatcher.cpp`, al menos un test falla.
@@ -265,6 +282,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 ### S01-07 — Errores visibles al llenar el Registry y al truncar el manifiesto
 
 **Contexto.**
+
 - `Registry::register_capability()` (`registry/registry.cpp`) devuelve `false` en silencio cuando hay 32 capacidades (`MAX_CAPABILITIES`). Los builders de `bunny_sdk.cpp` ignoran ese `false` y el objeto creado con `new` se pierde (fuga de memoria).
 - `Registry::serialize_capabilities()` serializa cada capacidad en `char cap_buf[512]`. Con descripciones largas o varios parámetros, `json::append` trunca sin avisar y el manifiesto sale como **JSON inválido**. Los `char tmp[64]` de `*_capability.cpp` también truncan nombres largos.
 - `network.c` solo detecta el truncamiento del buffer total (8192).
@@ -274,6 +292,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Alcance.** `registry/*`, `bunny_sdk.cpp` (builders), `capabilities/*.cpp`, `utils/json_builder.h`, tests de host.
 
 **Criterios de aceptación.**
+
 - [ ] Al registrar la capacidad 33: `ESP_LOGE` con su nombre, el objeto se libera (`delete`) y el builder devuelve `nullptr`.
 - [ ] Una capacidad cuya serialización no cabe produce `ESP_LOGE` con su nombre. El manifiesto resultante es **JSON válido**: o se omite esa capacidad avisando, o se usa un buffer dinámico. Elige y justifica.
 - [ ] Nombres de más de 64 caracteres no truncan el JSON (escape correcto con `append_json_escaped`).
@@ -293,6 +312,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Restricciones.** Memoria acotada: define un tamaño máximo por respuesta cacheada (sugerido 512 B) y documéntalo. Si la respuesta excede el límite, se mantiene `DUPLICATE_MSG` como fallback documentado. Nada de `std::string` que crezca sin límite.
 
 **Criterios de aceptación.**
+
 - [ ] Mismo `COMMAND` enviado dos veces → el hardware se acciona **una sola vez** (contador en test de host) y ambas respuestas son idénticas byte a byte.
 - [ ] `awaitResponse:false` + duplicado → no se ejecuta otra vez y no se responde.
 - [ ] Respuesta mayor al límite → fallback `DUPLICATE_MSG`, cubierto por un test.
@@ -308,6 +328,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Objetivo.** Todo el JSON del canal WebSocket se parsea y se construye con ArduinoJson, en un solo lugar.
 
 **Alcance.**
+
 - Crear un módulo C++ (por ejemplo `protocol/session_messages.cpp/.h`) con funciones `extern "C"` para parsear `handshake_init` y construir `handshake_ack`, `handshake_error`, el manifiesto y el heartbeat.
 - `network.c` solo llama esas funciones. Ya no contiene `snprintf` que arme JSON ni el parser casero.
 - `components/bunny/CMakeLists.txt` (nuevo `.cpp`), tests de host.
@@ -315,6 +336,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Fuera de alcance.** Cambiar el formato de los mensajes en el wire: deben ser **compatibles** con el motor actual (mismos campos y tipos).
 
 **Criterios de aceptación.**
+
 - [ ] `grep -n "snprintf" components/bunny/network/network.c` no muestra construcción de JSON.
 - [ ] `json_extract_string` y `json_has_object_key` eliminadas.
 - [ ] Tests de host: `correlation_id`, `engine_id` y `device_id` con comillas, backslash y UTF-8 producen JSON válido; un `handshake_init` con `"type"` anidado en otro objeto se interpreta correctamente.
@@ -325,7 +347,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 
 ### S01-10 — Convertir LovyanGFX en submódulo de git
 
-**Contexto.** `components/LovyanGFX` es un repositorio git completo (227 MB, commit `c14105d`) registrado como *gitlink* sin `.gitmodules`. Un `git clone` del proyecto trae una carpeta vacía y `components/display` (que hace `REQUIRES LovyanGFX`) no compila.
+**Contexto.** `components/LovyanGFX` es un repositorio git completo (227 MB, commit `c14105d`) registrado como _gitlink_ sin `.gitmodules`. Un `git clone` del proyecto trae una carpeta vacía y `components/display` (que hace `REQUIRES LovyanGFX`) no compila.
 
 **Objetivo.** Un clon limpio compila sin pasos manuales ocultos.
 
@@ -334,6 +356,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Pasos sugeridos.** `git rm --cached components/LovyanGFX` → `git submodule add https://github.com/lovyan03/LovyanGFX components/LovyanGFX` → fijar el submódulo en el commit `c14105d` (el mismo que se usa hoy, **no** el último).
 
 **Criterios de aceptación.**
+
 - [ ] `git clone --recursive <repo> /tmp/bunny_test` seguido de `idf.py build` (con `device.json` copiado de la plantilla) compila.
 - [ ] El submódulo apunta exactamente a `c14105d`.
 - [ ] La documentación indica `--recursive` / `git submodule update --init`.
@@ -351,6 +374,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Paso crítico.** Antes de dejar de versionar `sdkconfig`, compara las opciones no-default que usa el proyecto (por ejemplo con `idf.py save-defconfig`) y pasa a `sdkconfig.defaults` **solo** las necesarias. Lista en el reporte cada opción que agregues y por qué.
 
 **Criterios de aceptación.**
+
 - [ ] `git ls-files | grep -E "sdkconfig$|\.exe$|\.spec$"` no devuelve nada.
 - [ ] Borrando `sdkconfig` y `build/` localmente, `idf.py build` regenera la configuración, compila, y el firmware funciona igual (handshake + comando con `bcp_client.py`).
 - [ ] El script `bunny` (fuente del CLI) **sigue** versionado.
@@ -366,6 +390,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Alcance.** Ambas carpetas, `libraries/INDEX.md`, `libraries/GETTING_STARTED.md`. Primero analiza con `diff -r` cuál versión es la más reciente o correcta y documenta las diferencias en el reporte **antes** de borrar nada. Si la decisión no es obvia, ponte en `BLOQUEADO` y pregunta.
 
 **Criterios de aceptación.**
+
 - [ ] Queda una sola copia del driver; la otra se elimina o se reemplaza por una referencia documentada.
 - [ ] Las diferencias encontradas y la decisión tomada quedan en el reporte.
 - [ ] `idf.py build` compila y el display funciona en hardware (prueba humana).
@@ -381,6 +406,7 @@ Además, con `.handle_ws_control_frames = true`, los frames PING llegan al handl
 **Restricción fuerte.** **Compatibilidad de API**: los archivos de `main/` deben compilar **sin cambios**, incluyendo la sintaxis `Bunny.bind({ .name = ..., .action = ..., ... })`.
 
 **Criterios de aceptación.**
+
 - [ ] `main/` compila sin modificaciones.
 - [ ] El código duplicado de los 4 structs desaparece (reporta las líneas antes y después de `bunny_sdk.h`).
 - [ ] Nuevos tests de host para `bool` y `double`.
@@ -396,6 +422,7 @@ Las capacidades se registran con constructores estáticos (`BUNNY_COMMAND`, `BUN
 **Objetivo.** Asegurar que todos los módulos de capacidades (`BUNNY_*`) registrados en `main/` y en cualquier otro componente se conserven durante el enlazado y se auto-registren correctamente en el arranque, exponiendo el manifiesto completo en BCP.
 
 **Alcance.**
+
 - `main/CMakeLists.txt` (agregar `WHOLE_ARCHIVE` a `idf_component_register`).
 - Componentes adicionales si definen módulos `BUNNY_*` que se descarten.
 - CLI de creación de proyectos (`bunny` / templates si aplica).
@@ -403,11 +430,13 @@ Las capacidades se registran con constructores estáticos (`BUNNY_COMMAND`, `BUN
 - `doc/sprints/reportes/S01-14.md`.
 
 **Fuera de alcance.**
+
 - Corregir bugs de lógica interna en `setState` o `fanState` (S01-04).
 - Inicializar el sensor de movimiento `motion_detected` (S01-05).
 - Cambiar la arquitectura de auto-registro en C++ a registro manual.
 
 **Criterios de aceptación.**
+
 - [ ] Con el firmware actual, confirmar y documentar con evidencia cruda que el linker descartó los símbolos de auto-registro (`Capabilities registered: 0` y ausencia de símbolos en el binario/mapa).
 - [ ] `idf.py build` compila sin errores ni warnings nuevos.
 - [ ] En hardware, el arranque muestra `Capabilities registered: N` con N igual al número de capacidades definidas en `main/` (listadas y contadas).
@@ -430,33 +459,42 @@ El agente crea `doc/sprints/reportes/S01-XX.md` con esta estructura **exacta**:
 **Commits:** <hash corto> <mensaje> (uno por línea)
 
 ## 1. Plan (escrito ANTES de implementar)
+
 - ...
 
 ## 2. Cambios realizados
+
 | Archivo | Tipo (nuevo/modificado/eliminado) | Resumen |
-|---|---|---|
+| ------- | --------------------------------- | ------- |
 
 ## 3. Decisiones de diseño
+
 - Decisión, alternativas consideradas y por qué se eligió esta.
 
 ## 4. Criterios de aceptación
-| # | Criterio (copiado del ticket) | ¿Cumple? | Evidencia |
-|---|---|---|---|
-| 1 | ... | Sí/No | comando + salida, log, o referencia a test |
+
+| #   | Criterio (copiado del ticket) | ¿Cumple? | Evidencia                                  |
+| --- | ----------------------------- | -------- | ------------------------------------------ |
+| 1   | ...                           | Sí/No    | comando + salida, log, o referencia a test |
 
 ## 5. Pruebas ejecutadas
+
 - Comando exacto y salida relevante (recortada, sin secretos).
 
 ## 6. Pruebas pendientes para el humano (hardware)
+
 - Pasos numerados, qué observar y qué log se espera.
 
 ## 7. Riesgos y efectos secundarios
+
 - ...
 
 ## 8. Hallazgos fuera de alcance (NO resueltos)
+
 - ...
 
 ## 9. Dudas para el revisor
+
 - ...
 ```
 
@@ -467,17 +505,20 @@ El agente crea `doc/sprints/reportes/S01-XX.md` con esta estructura **exacta**:
 El revisor sigue este checklist. **Un solo "No" significa `CAMBIOS_SOLICITADOS`.**
 
 ### 4.1 Proceso
+
 - [ ] Existe el reporte, completo y con la estructura de la plantilla.
 - [ ] El plan se escribió antes que el código (el primer commit es posterior o coherente con el plan).
 - [ ] Un solo ticket en la rama; los commits siguen la convención `tipo(S01-XX): ...`.
 - [ ] El diff (`git diff master...sprint01/S01-XX-*`) solo toca archivos del alcance, o los extras están justificados.
 
 ### 4.2 Funcionalidad
+
 - [ ] El revisor **reproduce** cada criterio de aceptación; no basta con leer la evidencia.
 - [ ] Las pruebas en hardware de la sección 6 del reporte pasan.
 - [ ] Hay una prueba negativa por cada camino de error que introduce el ticket.
 
 ### 4.3 Calidad del código
+
 - [ ] `idf.py build` compila sin warnings nuevos.
 - [ ] Tests de host en verde (desde S01-06), con tests nuevos para el comportamiento nuevo.
 - [ ] No hay fugas de memoria: cada `malloc`/`new` tiene su `free`/`delete` en todos los caminos, incluidos los de error.
@@ -487,17 +528,21 @@ El revisor sigue este checklist. **Un solo "No" significa `CAMBIOS_SOLICITADOS`.
 - [ ] Los nombres, el estilo y los logs son coherentes con el resto del módulo.
 
 ### 4.4 Documentación
+
 - [ ] La documentación indicada en el ticket está actualizada en el mismo PR.
 - [ ] Los `[PENDIENTE DE DEFINIR]` que el ticket resuelve se eliminaron de `BCP_SPECIFICATION.md`.
 
 ### 4.5 Veredicto
+
 El revisor agrega al final del reporte:
 
 ```markdown
 ## Revisión
+
 **Revisor:** <nombre> — **Fecha:** <YYYY-MM-DD>
 **Veredicto:** APROBADO | CAMBIOS_SOLICITADOS | RECHAZADO
 **Observaciones:**
+
 1. ...
 ```
 
